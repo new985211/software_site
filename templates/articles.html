@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}技术文章 - {{ site_name }}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="/">首页</a> / 技术文章</div>
+
+<section class="page-banner">
+  <h1>技术文章</h1>
+  <p class="muted">使用教程、排错经验与技术分享</p>
+  <form class="search-box" action="/articles" method="get" style="margin-top:18px">
+    <input type="text" name="q" value="{{ q }}" placeholder="搜索文章标题或摘要…">
+    <button type="submit">搜索</button>
+  </form>
+</section>
+
+{% if rows %}
+<div class="article-grid">
+  {% for a in rows %}
+  <a class="article-card" href="/articles/{{ a['id'] }}">
+    <div class="article-cover">
+      {% if a['cover_url'] %}<img src="{{ a['cover_url'] }}" alt="" loading="lazy">
+      {% else %}
+      <svg viewBox="0 0 24 24"><path d="M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM4 4v12a4 4 0 004 4M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      {% endif %}
+    </div>
+    <div class="article-body">
+      <h3>{{ a['title'] }}</h3>
+      <p class="article-summary">{{ a['summary'] or '点击查看全文…' }}</p>
+      <div class="article-meta muted small">
+        <span>{{ a['submitter_name'] or '管理员' }}</span>
+        <span>{{ a['created_at'][:10] }}</span>
+        <span>{{ a['view_count'] }} 阅读</span>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}<a class="btn btn-ghost btn-sm" href="?q={{ q }}&page={{ page - 1 }}">上一页</a>{% endif %}
+  <span class="muted small">第 {{ page }} / {{ pages }} 页（共 {{ total }} 篇）</span>
+  {% if page < pages %}<a class="btn btn-ghost btn-sm" href="?q={{ q }}&page={{ page + 1 }}">下一页</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty">
+  <svg viewBox="0 0 24 24"><path d="M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM4 4v12a4 4 0 004 4M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <p>{% if q %}没有符合条件的文章{% else %}暂无文章{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

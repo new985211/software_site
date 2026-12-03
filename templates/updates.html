@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}软件更新记录 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / 软件更新记录</nav>
+
+<section class="page-banner">
+  <h1>软件更新记录</h1>
+  <p class="muted">系统自动汇总管理后台的新增与更新操作，点击任意记录可跳转到对应软件详情页。</p>
+</section>
+
+<div class="announce-list">
+  {% for u in rows %}
+  <a class="announce-card update-card" href="/software/{{ u['software_id'] }}">
+    <div class="announce-card-head">
+      <h2>{{ u['sw_name'] }}{% if u['sw_version'] %} <span class="update-ver">v{{ u['sw_version'] }}</span>{% endif %}</h2>
+      <span class="muted small">{{ u['created_at'][:16] }}</span>
+    </div>
+    <div class="announce-meta">
+      <span class="badge badge-update">{% if u['action'] == 'add' %}新增软件{% elif u['action'] == 'approve' %}审核发布{% else %}软件更新{% endif %}</span>
+      <span class="muted small">{{ u['detail'] }}</span>
+      <span class="muted small">查看软件详情 →</span>
+    </div>
+  </a>
+  {% else %}
+  <div class="panel">
+    <p class="muted">暂无更新记录。管理员在后台新增或更新软件后，这里会自动生成消息。</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

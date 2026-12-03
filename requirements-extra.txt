@@ -1,0 +1,11 @@
+# 可选数据库驱动（Docker 镜像构建时联网安装；宿主机一键离线安装不需要它们）：
+# psycopg2-binary —— 仅 SITE_DB_TYPE=postgres 时需要
+# cryptography    —— 仅 MySQL 服务端用 caching_sha2_password 认证时需要
+# （宿主机一键脚本 install.sh 默认把账号建成 mysql_native_password，配合 vendor 的 PyMySQL 即可，
+#  无需此包。这两个包含平台二进制，要在 ARM64 离线机使用须单独按对应架构 pip download。）
+psycopg2-binary==2.9.11
+cryptography==46.0.7
+
+# 公告栏 docx 附件转 HTML 在线预览（纯 Python，离线包 wheels/ 已附带）
+mammoth==1.13.0
+cobble==0.1.4

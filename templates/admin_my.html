@@ -1,0 +1,138 @@
+{% extends "admin_base.html" %}
+{% set active = 'my' %}
+{% block admin_content %}
+<h1 class="page-title">我的投稿</h1>
+{% if msg == 'submitted' %}<div class="alert alert-ok">已提交，等待管理员审核，通过后即发布到前台页面</div>{% endif %}
+{% if admin['role'] != 'admin' and admin.get('approval_status') == 'pending' %}
+<div class="alert alert-error">账号正在等待管理员审核，审核通过前不能上传软件、技术文章或漏洞补丁。</div>
+{% elif admin['role'] != 'admin' and admin.get('approval_status') == 'rejected' %}
+<div class="alert alert-error">注册申请已被驳回{% if admin.get('approval_note') %}：{{ admin['approval_note'] }}{% endif %}，暂不能上传内容，请联系管理员。</div>
+{% endif %}
+
+<div class="panel">
+  <h2>软件投稿</h2>
+  <table class="table">
+    <thead><tr><th>软件</th><th>版本</th><th>板块</th><th class="num">文件</th><th>状态</th><th>提交时间</th><th class="num">操作</th></tr></thead>
+    <tbody>
+      {% for s in sw %}
+      {% set rev = sw_revs.get(s['id']) %}
+      <tr>
+        <td>
+          {% if s['status'] == 1 %}<a href="/software/{{ s['id'] }}" target="_blank"><strong>{{ s['name'] }}</strong></a>
+          {% else %}<strong>{{ s['name'] }}</strong>{% endif %}
+          {% if s['status'] == 0 and s['review_note'] %}<br><span class="review-note small">驳回原因：{{ s['review_note'] }}</span>{% endif %}
+          {% if rev and rev['status'] == 0 and rev['review_note'] %}<br><span class="review-note small">更新驳回原因：{{ rev['review_note'] }}</span>{% endif %}
+        </td>
+        <td>{{ s['version'] or '-' }}</td>
+        <td>{{ s['category_name'] or '-' }}</td>
+        <td class="num">{{ s['file_count'] }}</td>
+        <td>
+          {% if s['status'] == 1 %}
+            {% if rev and rev['status'] == 2 %}<span class="status-pending">更新待审核</span>
+            {% elif rev %}<span class="status-off">更新被驳回</span>
+            {% else %}<span class="status-on">已发布</span>{% endif %}
+          {% elif s['status'] == 2 %}<span class="status-pending">待审核</span>
+          {% else %}<span class="status-off">已驳回</span>{% endif %}
+        </td>
+        <td class="muted">{{ s['created_at'] }}</td>
+        <td class="num nowrap">
+          {% if s['status'] == 1 %}
+            {% if rev %}
+            <a class="btn btn-sm btn-ghost" href="/admin/my/software/{{ rev['id'] }}/edit">{% if rev['status'] == 0 %}继续修改更新{% else %}查看更新稿{% endif %}</a>
+            {% else %}
+            <form method="post" action="/admin/my/software/{{ s['id'] }}/revise" class="inline">
+              <button class="btn btn-sm btn-ghost" type="submit">申请更新</button>
+            </form>
+            {% endif %}
+          {% else %}<a class="btn btn-sm btn-ghost" href="/admin/my/software/{{ s['id'] }}/edit">编辑{% if s['status'] == 0 %}并重投{% endif %}</a>{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="muted">还没有软件投稿，点击左侧"提交软件"开始吧</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>漏洞补丁投稿</h2>
+  <table class="table">
+    <thead><tr><th>标题</th><th>等级</th><th>CVE</th><th class="num">补丁</th><th>状态</th><th>提交时间</th><th class="num">操作</th></tr></thead>
+    <tbody>
+      {% for v in vulns %}
+      {% set sev = severities.get(v['severity'], severities['medium']) %}
+      {% set rev = vuln_revs.get(v['id']) %}
+      <tr>
+        <td>
+          {% if v['status'] == 1 %}<a href="/vulns/{{ v['id'] }}" target="_blank"><strong>{{ v['title'] }}</strong></a>
+          {% else %}<strong>{{ v['title'] }}</strong>{% endif %}
+          {% if v['status'] == 0 and v['review_note'] %}<br><span class="review-note small">驳回原因：{{ v['review_note'] }}</span>{% endif %}
+          {% if rev and rev['status'] == 0 and rev['review_note'] %}<br><span class="review-note small">更新驳回原因：{{ rev['review_note'] }}</span>{% endif %}
+        </td>
+        <td><span class="sev {{ sev[1] }}">{{ sev[0] }}</span></td>
+        <td class="mono">{{ v['cve_no'] or '-' }}</td>
+        <td class="num">{{ v['file_count'] }}</td>
+        <td>
+          {% if v['status'] == 1 %}
+            {% if rev and rev['status'] == 2 %}<span class="status-pending">更新待审核</span>
+            {% elif rev %}<span class="status-off">更新被驳回</span>
+            {% else %}<span class="status-on">已发布</span>{% endif %}
+          {% elif v['status'] == 2 %}<span class="status-pending">待审核</span>
+          {% else %}<span class="status-off">已驳回</span>{% endif %}
+        </td>
+        <td class="muted">{{ v['created_at'] }}</td>
+        <td class="num nowrap">
+          {% if v['status'] == 1 %}
+            {% if rev %}
+            <a class="btn btn-sm btn-ghost" href="/admin/my/vuln/{{ rev['id'] }}/edit">{% if rev['status'] == 0 %}继续修改更新{% else %}查看更新稿{% endif %}</a>
+            {% else %}
+            <form method="post" action="/admin/my/vuln/{{ v['id'] }}/revise" class="inline">
+              <button class="btn btn-sm btn-ghost" type="submit">申请更新</button>
+            </form>
+            {% endif %}
+          {% else %}<a class="btn btn-sm btn-ghost" href="/admin/my/vuln/{{ v['id'] }}/edit">编辑{% if v['status'] == 0 %}并重投{% endif %}</a>{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="muted">还没有漏洞补丁投稿，点击左侧"提交漏洞补丁"开始吧</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>文章投稿</h2>
+  <table class="table">
+    <thead><tr><th>标题</th><th>状态</th><th>提交时间</th><th class="num">操作</th></tr></thead>
+    <tbody>
+      {% for a in arts %}
+      {% set rev = art_revs.get(a['id']) %}
+      <tr>
+        <td>
+          {% if a['status'] == 1 %}<a href="/articles/{{ a['id'] }}" target="_blank"><strong>{{ a['title'] }}</strong></a>
+          {% else %}<strong>{{ a['title'] }}</strong>{% endif %}
+          {% if a['status'] == 0 and a['review_note'] %}<br><span class="review-note small">驳回原因：{{ a['review_note'] }}</span>{% endif %}
+          {% if rev and rev['status'] == 0 and rev['review_note'] %}<br><span class="review-note small">更新驳回原因：{{ rev['review_note'] }}</span>{% endif %}
+        </td>
+        <td>
+          {% if a['status'] == 1 %}
+            {% if rev and rev['status'] == 2 %}<span class="status-pending">更新待审核</span>
+            {% elif rev %}<span class="status-off">更新被驳回</span>
+            {% else %}<span class="status-on">已发布</span>{% endif %}
+          {% elif a['status'] == 2 %}<span class="status-pending">待审核</span>
+          {% else %}<span class="status-off">已驳回</span>{% endif %}
+        </td>
+        <td class="muted">{{ a['created_at'] }}</td>
+        <td class="num nowrap">
+          {% if a['status'] == 1 %}
+            {% if rev %}
+            <a class="btn btn-sm btn-ghost" href="/admin/my/article/{{ rev['id'] }}/edit">{% if rev['status'] == 0 %}继续修改更新{% else %}查看更新稿{% endif %}</a>
+            {% else %}
+            <form method="post" action="/admin/my/article/{{ a['id'] }}/revise" class="inline">
+              <button class="btn btn-sm btn-ghost" type="submit">申请更新</button>
+            </form>
+            {% endif %}
+          {% else %}<a class="btn btn-sm btn-ghost" href="/admin/my/article/{{ a['id'] }}/edit">编辑{% if a['status'] == 0 %}并重投{% endif %}</a>{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="4" class="muted">还没有文章投稿，点击左侧"提交技术文章"开始吧</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

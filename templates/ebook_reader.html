@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ item['title'] }} - 在线阅读 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / <a href="/ebooks">电子书</a> / {{ item['title'] }}</nav>
+
+<div class="ebook-reader">
+  <aside class="ebook-toc">
+    <div class="ebook-toc-head">
+      <h1>{{ ebook_title }}</h1>
+      <p class="muted small">{{ item['format'] | upper }} · {{ item['file_size'] | human_size }}</p>
+      <a class="btn btn-sm btn-ghost" href="{{ download_url }}" download>下载电子书</a>
+    </div>
+    {% if chapters %}
+    <ol class="ebook-toc-list" id="ebook-toc">
+      {% for ch in chapters %}
+      <li><a href="/ebooks/{{ item['id'] }}/chapter/{{ ch['index'] }}" target="ebook-frame"
+             data-index="{{ ch['index'] }}"{% if loop.first %} class="active"{% endif %}>{{ ch['title'] }}</a></li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted small">PDF 使用浏览器内置阅读器，可在阅读器工具栏中翻页、缩放与下载。</p>
+    {% endif %}
+  </aside>
+
+  <div class="ebook-view">
+    <div class="ebook-toolbar">
+      {% if chapters %}
+      <button type="button" class="btn btn-sm btn-ghost" id="ebook-prev">上一章</button>
+      <span class="muted small" id="ebook-progress">1 / {{ chapters | length }}</span>
+      <button type="button" class="btn btn-sm btn-ghost" id="ebook-next">下一章</button>
+      {% else %}
+      <a class="btn btn-sm btn-ghost" href="{{ pdf_url }}" target="_blank" rel="noopener">新窗口打开</a>
+      <span class="muted small">共 {{ item['file_size'] | human_size }}</span>
+      {% endif %}
+    </div>
+    {% if pdf_url %}
+    <iframe id="ebook-frame" name="ebook-frame" src="{{ pdf_url }}" title="{{ item['title'] }}"></iframe>
+    {% else %}
+    <iframe id="ebook-frame" name="ebook-frame" src="/ebooks/{{ item['id'] }}/chapter/0"
+            sandbox="allow-same-origin" title="{{ item['title'] }}"></iframe>
+    {% endif %}
+  </div>
+</div>
+
+{% if chapters %}
+<script>
+(function () {
+  var total = {{ chapters | length }};
+  var frame = document.getElementById("ebook-frame");
+  var progress = document.getElementById("ebook-progress");
+  var links = Array.prototype.slice.call(document.querySelectorAll("#ebook-toc a"));
+  var index = 0;
+
+  function go(i) {
+    if (i < 0 || i >= total) return;
+    index = i;
+    frame.src = links[i].getAttribute("href");
+    progress.textContent = (i + 1) + " / " + total;
+    links.forEach(function (a) { a.classList.toggle("active", Number(a.dataset.index) === i); });
+  }
+
+  links.forEach(function (a) {
+    a.addEventListener("click", function () {
+      var i = Number(a.dataset.index);
+      index = i;
+      progress.textContent = (i + 1) + " / " + total;
+      links.forEach(function (b) { b.classList.toggle("active", b === a); });
+    });
+  });
+  document.getElementById("ebook-prev").addEventListener("click", function () { go(index - 1); });
+  document.getElementById("ebook-next").addEventListener("click", function () { go(index + 1); });
+})();
+</script>
+{% endif %}
+{% endblock %}

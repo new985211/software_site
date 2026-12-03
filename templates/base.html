@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{{ site_name }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/css/style.css?v=20261123a">
+</head>
+{% set S = site_settings() %}
+{% set U = latest_update() %}
+<body class="view-{{ 'list' if S.get('front_view_mode') == 'list' else 'card' }} {% block body_class %}{% endblock %}">
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" class="brand-icon"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span>{{ site_name }}</span>
+    </a>
+    <nav class="nav">
+      <a href="/software">软件下载</a>
+      <a href="/articles">技术文章</a>
+      <a href="/nav">网址导航</a>
+      <a href="/vulns">漏洞管理</a>
+      <a href="/videos">教学视频</a>
+      <a href="/photos">图片素材</a>
+      <a href="/music">音乐</a>
+      <a href="/ebooks">电子书</a>
+      <a href="/board">留言板</a>
+      <a href="/announcements">公告栏</a>
+      <a href="/stats">软件统计总览</a>
+      <a href="/admin/register">注册账号</a>
+      <a href="/admin">管理后台</a>
+    </nav>
+    <button type="button" class="site-info-btn" id="site-info-btn" title="关于本站" aria-label="关于本站">i</button>
+  </div>
+</header>
+
+<div class="site-info-modal" id="site-info-modal" hidden>
+  <div class="site-info-box">
+    <button type="button" class="site-info-close" id="site-info-close" aria-label="关闭">×</button>
+    <h2 class="site-info-title">关于本站</h2>
+    <div class="site-info-author">
+      软件分享网站作者：<strong>BamBoo</strong>（微信号 <strong>bamboo-software</strong>）
+    </div>
+    <div class="site-info-version">当前版本：<strong>v{{ app_version }}</strong></div>
+    <h3>软件功能介绍</h3>
+    <ul class="site-info-list">
+      <li><strong>软件下载</strong>：按板块分区展示软件卡片，支持板块筛选、标签筛选、关键字搜索；置顶"顶"标、推荐"荐"角标。</li>
+      <li><strong>软件详情</strong>：Markdown 使用说明、版本、大小、浏览/下载次数；一个软件可挂多个软件包（如 64 位安装包、ARM64、离线授权包），按标签分别下载、独立计数。</li>
+      <li><strong>高速下载</strong>：nginx 直出大文件，支持 Range 断点续传与多线程下载。</li>
+      <li><strong>用户留言</strong>：昵称 + 图形验证码提交，支持楼中楼回复；评论经管理员审核通过后公开显示。</li>
+      <li><strong>技术文章</strong>：Markdown 图文/视频，支持粘贴、拖拽上传图片视频，Typora 自动传图。</li>
+      <li><strong>文档导入</strong>：可直接导入浏览器另存的 HTML / MHTML 文档，自动解析文字并把图片转存本站。</li>
+      <li><strong>网页应用</strong>：交互式单文件 HTML 工具（如离线 PDF 工具箱）以沙箱 iframe 在线运行，并提供离线 HTML 文件下载，断网可用。</li>
+      <li><strong>漏洞管理</strong>：漏洞补丁信息发布与附件下载，含 CVE 编号、影响产品与版本、官方链接。</li>
+      <li><strong>管理后台</strong>：统计看板（下载趋势、排行、热词）、软件/板块/文章/漏洞管理、评论审核、投稿员投稿与审核流、站点设置（横幅、公告、页脚、评论开关、维护模式）、IP 黑名单、下载日志导出、操作审计。</li>
+      <li><strong>离线与内网</strong>：整套服务可离线部署在局域网内运行，支持 Docker Compose 一键部署、每日自动备份、版本升级保留数据。</li>
+    </ul>
+  </div>
+</div>
+<script>
+// 右上角 i 按钮（内联绑定，避免浏览器缓存旧 main.js 导致点击无效）
+(function () {
+  var btn = document.getElementById("site-info-btn");
+  var mask = document.getElementById("site-info-modal");
+  var close = document.getElementById("site-info-close");
+  if (!btn || !mask) return;
+  btn.addEventListener("click", function () { mask.hidden = false; });
+  close.addEventListener("click", function () { mask.hidden = true; });
+  mask.addEventListener("click", function (e) { if (e.target === mask) mask.hidden = true; });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !mask.hidden) mask.hidden = true;
+  });
+})();
+</script>
+{% if U %}
+<div class="announce announce-auto"><div class="container">
+  <svg viewBox="0 0 24 24"><path d="M12 8v4l3 3M12 3a9 9 0 109 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <a href="/updates">最近更新：<strong>{{ U['current_name'] }}</strong>{% if U['current_version'] %} v{{ U['current_version'] }}{% endif %} · {{ U['detail'] }}</a>
+  <a class="announce-more" href="/updates">查看全部更新记录 →</a>
+</div></div>
+{% endif %}
+{% if S['announcement'] %}
+<div class="announce"><div class="container">
+  <svg viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1zM16 8a5 5 0 010 8M19 5a9 9 0 010 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span>{{ S['announcement'] }}</span>
+</div></div>
+{% endif %}
+<main class="container">
+{% block content %}{% endblock %}
+</main>
+<footer class="footer">
+  <div class="container">
+    {{ S['footer_text'] or site_name }}
+    {% if S['contact'] %} · 联系管理员：{{ S['contact'] }}{% endif %}
+  </div>
+</footer>
+<script src="/static/js/main.js?v=20261112a"></script>
+</body>
+</html>

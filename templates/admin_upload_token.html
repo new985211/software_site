@@ -1,0 +1,60 @@
+{% extends "admin_base.html" %}
+{% set active = 'token' %}
+{% block admin_content %}
+<h1 class="page-title">媒体上传令牌</h1>
+
+<div class="panel">
+  <h2>我的上传令牌</h2>
+  <p class="muted small">令牌用于 Typora 上传脚本和其他写作工具，把图片直接传到本站。请妥善保管，泄露后点"重新生成"即可作废旧令牌。</p>
+  <p class="muted small">脚本中的站点地址按你当前访问后台的地址自动生成：<span class="mono">{{ site_url }}</span>。请用局域网电脑实际访问本站的地址（IP:端口）打开本页再下载脚本。</p>
+  {% if token %}
+  <div class="token-box mono">{{ token }}</div>
+  {% else %}
+  <p class="muted">你还没有令牌，点击下方按钮生成。</p>
+  {% endif %}
+  <form method="post" action="/admin/upload-token/rotate" style="margin-top:12px"
+        onsubmit="return confirm('重新生成后，旧脚本里的令牌会立即失效，需要重新下载脚本。确定？')">
+    <button class="btn btn-ghost btn-sm" type="submit">{% if token %}重新生成令牌{% else %}生成令牌{% endif %}</button>
+    {% if token %}
+    <a class="btn btn-primary btn-sm" href="/admin/upload-token/typora.bat">下载 Typora 脚本（Windows .bat）</a>
+    <a class="btn btn-primary btn-sm" href="/admin/upload-token/typora.sh">下载 Typora 脚本（Linux/macOS .sh）</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="panel">
+  <h2>Typora 配置步骤 · Windows（每台写作电脑配置一次）</h2>
+  <ol class="help-steps">
+    <li>点上方按钮下载 <strong>typora_upload.bat</strong>，放到一个固定目录（如 <span class="mono">C:\tools\</span>，路径不要有中文空格）。</li>
+    <li>打开 Typora → 菜单栏「文件 → 偏好设置 → 图像」。</li>
+    <li>「图像插入时…」选择 <strong>上传图片</strong>，勾选「对本地图片应用上述规则」。</li>
+    <li>上传服务选 <strong>Custom Command（自定义命令）</strong>，命令填：<span class="mono">C:\tools\typora_upload.bat</span>（按实际路径）。</li>
+    <li>点「测试上传」，成功后会显示一张示例图片链接。</li>
+    <li>以后在 Typora 里 Ctrl+V 粘贴截图或拖入图片，会自动上传到本站并把链接替换成站内地址；写好后把整篇 Markdown 粘到文章正文框即可，图片直接显示。</li>
+    <li><strong>以前插入的存量图片</strong>不会自动补传：打开旧文档后，点菜单「格式 → 图像 → 上传所有图片（Upload All Images）」，等所有图片链接都变成 <span class="mono">http(s)://…/media/...</span> 完整地址后再复制全文。判断标准：Markdown 源码里图片地址不能是 <span class="mono">typora-user-images/xxx.png</span> 这类本地路径。</li>
+  </ol>
+  <p class="muted small">Windows 10 1803 及以上自带 curl.exe，无需安装任何软件。</p>
+  <p class="muted small">注意：Typora 要求图片地址必须是完整的 http(s):// 链接，所以经脚本上传后，文档里保存的是带当前站点地址（如 <span class="mono">{{ site_url }}</span>）的完整链接；请始终用同一个 IP:端口 访问本站，否则旧文档图片地址会失效（不影响已粘贴到网站文章内的内容）。</p>
+</div>
+
+<div class="panel">
+  <h2>Typora 配置步骤 · Linux / macOS</h2>
+  <ol class="help-steps">
+    <li>点上方按钮下载 <strong>typora_upload.sh</strong>，放到固定目录并赋予可执行权限（只需一次）：
+      <pre class="mono" style="background:#f6f8fc;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:6px">mkdir -p ~/bin &amp;&amp; mv ~/Downloads/typora_upload.sh ~/bin/ &amp;&amp; chmod +x ~/bin/typora_upload.sh</pre>
+      系统需有 curl（一般自带；没有则 <span class="mono">sudo apt install curl</span> 或 <span class="mono">sudo yum install curl</span>）。
+    </li>
+    <li>打开 Typora →「文件 → 偏好设置 → 图像」，插入时选择 <strong>上传图片</strong>，勾选「对本地图片应用上述规则」。</li>
+    <li>上传服务选 <strong>Custom Command（自定义命令）</strong>，命令填：<span class="mono">/home/你的用户名/bin/typora_upload.sh</span>（必须写绝对路径）。</li>
+    <li>点「测试上传」验证；之后粘贴/拖入图片即自动上传并替换链接，整篇 Markdown 粘到网页文章框即可。</li>
+    <li><strong>存量图片</strong>请先点 Typora 菜单「格式 → 图像 → 上传所有图片（Upload All Images）」统一补传，确认源码中没有 <span class="mono">typora-user-images/</span> 本地路径（图片地址应为 http(s)://…/media/… 完整链接）后再复制。</li>
+  </ol>
+  <p class="muted small">脚本内容（可打开核对，令牌即你的身份凭证，勿外传）：</p>
+  <pre class="mono" style="background:#1e2433;color:#dfe5f3;border-radius:8px;padding:12px;overflow-x:auto">{{ sh }}</pre>
+</div>
+
+<div class="panel">
+  <h2>网页内写作</h2>
+  <p class="muted small">在本站后台的文章/软件/漏洞编辑框中，可直接 <strong>Ctrl+V 粘贴截图</strong>或把图片、视频文件<strong>拖进编辑框</strong>，上传完成会自动插入链接；也可使用编辑框上方的「插入图片 / 插入视频」按钮。</p>
+</div>
+{% endblock %}

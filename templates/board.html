@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}留言板 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / 留言板</nav>
+
+<section class="page-banner">
+  <h1>留言板</h1>
+  <p class="muted">可以在这里留言，也可以提出软件需求。留言经管理员审核通过后公开展示，管理员的回复会显示在留言下方。</p>
+</section>
+
+{% if msg %}<div class="alert {% if '已提交' in msg %}alert-ok{% else %}alert-error{% endif %}">{{ msg }}</div>{% endif %}
+
+<div class="board-layout">
+  <div class="panel">
+    <h2 class="section-title">发表留言 / 软件需求</h2>
+    <form class="form" method="post" action="/board" id="board-form">
+      <div class="form-row">
+        <label>昵称
+          <input type="text" name="nickname" maxlength="32" placeholder="默认匿名网友">
+        </label>
+        <label>联系方式（可选，仅管理员可见）
+          <input type="text" name="contact" maxlength="64" placeholder="邮箱 / 电话 / 微信">
+        </label>
+        <label>类型
+          <select name="kind">
+            <option value="message">留言</option>
+            <option value="requirement">软件需求</option>
+          </select>
+        </label>
+      </div>
+      <label>留言内容 <em>*</em>
+        <textarea name="content" rows="5" maxlength="2000" required placeholder="请描述你的留言或需要的软件（用途、版本、平台等）"></textarea>
+      </label>
+      <input type="hidden" name="captcha_code" id="captcha_code">
+      <button class="btn btn-primary" type="submit">提交留言</button>
+      <span class="muted small">提交时需要输入图形验证码，审核通过后公开展示。</span>
+    </form>
+
+    <div class="modal-mask" id="captcha-modal" hidden>
+      <div class="modal">
+        <h3>请输入图形验证码</h3>
+        <img id="captcha-img" src="" alt="验证码" width="130" height="44">
+        <a href="javascript:;" id="captcha-refresh" class="small">看不清？换一张</a>
+        <input type="text" id="captcha-input" maxlength="4" placeholder="4 位验证码" autocomplete="off">
+        <div class="modal-actions">
+          <button class="btn btn-ghost" type="button" id="captcha-cancel">取消</button>
+          <button class="btn btn-primary" type="button" id="captcha-ok">确认提交</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 class="section-title">公开留言 · {{ rows | length }} 条</h2>
+    <div class="board-list">
+      {% for r in rows %}
+      <article class="board-item">
+        <div class="board-head">
+          <strong>{{ r['nickname'] }}</strong>
+          <span class="tag{% if r['kind'] == 'requirement' %} tag-cat{% endif %}">{{ kinds.get(r['kind'], '留言') }}</span>
+          <span class="muted small">{{ r['created_at'] }}</span>
+        </div>
+        <p class="board-content">{{ r['content'] }}</p>
+        {% if r['reply'] %}
+        <div class="board-reply">
+          <div class="board-reply-head"><strong>管理员回复</strong><span class="muted small">{{ r['replied_at'] }}</span></div>
+          <p class="board-content">{{ r['reply'] }}</p>
+        </div>
+        {% endif %}
+      </article>
+      {% else %}
+      <p class="muted">还没有公开留言，欢迎发表第一条。</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <aside class="panel board-announce">
+    <h2 class="section-title">公告栏</h2>
+    <div class="ann-list">
+      {% for a in announcements %}
+      <a class="ann-item" href="/announcements/{{ a['id'] }}">
+        <span class="ann-item-title">{{ a['title'] }}</span>
+        <span class="muted small">{{ a['created_at'][:10] }}{% if a['doc_type'] %} · {{ a['doc_type'] | upper }} 文档{% endif %}</span>
+      </a>
+      {% else %}
+      <p class="muted small">暂无公告。</p>
+      {% endfor %}
+    </div>
+    {% if announcements %}<a class="btn btn-ghost btn-sm ann-more" href="/announcements">查看全部公告</a>{% endif %}
+  </aside>
+</div>
+{% endblock %}

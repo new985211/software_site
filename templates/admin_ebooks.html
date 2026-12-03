@@ -1,0 +1,146 @@
+{% extends "admin_base.html" %}
+{% set active = 'ebooks' %}
+{% block title %}电子书 - {{ site_name }}{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">电子书</h1>
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+{% if uploaded %}<div class="alert alert-ok">已成功上传 {{ uploaded }} 本电子书{% if skipped %}，跳过 {{ skipped }} 个文件（格式不支持或超出大小限制）{% endif %}。</div>{% endif %}
+<p class="muted small">先建电子书分类，再上传 PDF / EPUB 并归入分类；支持单个上传或按分类批量上传（标题自动取文件名）。前台按分类展示，支持网页内在线阅读与下载。单个文件上限 {{ max_size }}。</p>
+
+<h2 class="section-title">电子书分类</h2>
+<div class="panel">
+  <table class="table">
+    <thead><tr><th class="num">顺序</th><th>分类名称</th><th class="num">电子书数</th><th>显示</th><th class="num">操作</th></tr></thead>
+    <tbody>
+      {% for c in cats %}
+      <tr>
+        <td class="num">{{ c['sort_order'] }}</td>
+        <td>
+          <form method="post" action="/admin/ebooks/category/{{ c['id'] }}/update" class="inline">
+            <input type="text" name="name" value="{{ c['name'] }}" required maxlength="60" class="nav-cat-name">
+            <label class="checkbox small"><input type="checkbox" name="visible" value="1" {% if c['visible'] %}checked{% endif %}> 显示</label>
+            <button class="btn btn-sm btn-ghost" type="submit">保存</button>
+          </form>
+        </td>
+        <td class="num">{{ counts.get(c['id'], 0) }}</td>
+        <td>{% if c['visible'] %}<span class="status-on">是</span>{% else %}<span class="status-off">否</span>{% endif %}</td>
+        <td class="num nowrap">
+          <form method="post" action="/admin/ebooks/category/{{ c['id'] }}/move" class="inline"><input type="hidden" name="direction" value="up"><button class="btn btn-sm btn-ghost" type="submit" title="上移">↑</button></form>
+          <form method="post" action="/admin/ebooks/category/{{ c['id'] }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm btn-ghost" type="submit" title="下移">↓</button></form>
+          <form method="post" action="/admin/ebooks/category/{{ c['id'] }}/delete" class="inline" onsubmit="return confirm('删除分类【{{ c['name'] }}】？该分类下需要没有电子书')">
+            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted" style="text-align:center;padding:20px">还没有电子书分类</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/admin/ebooks/category/add" class="form form-inline" style="margin-top:12px">
+    <label>分类名称<input type="text" name="name" required placeholder="如：技术手册" maxlength="60"></label>
+    <label>排序号<input type="number" name="sort_order" value="0"></label>
+    <button class="btn btn-primary" type="submit">添加分类</button>
+  </form>
+</div>
+
+<h2 class="section-title">上传新电子书</h2>
+<div class="panel">
+  <form class="form" method="post" enctype="multipart/form-data" action="/admin/ebooks/add">
+    <div class="form-row">
+      <label>电子书标题 <em>*</em>
+        <input type="text" name="title" required maxlength="200" placeholder="如：PostgreSQL 实战">
+      </label>
+      <label>所属分类
+        <select name="category_id">
+          <option value="0">未分类</option>
+          {% for c in cats %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>排序号
+        <input type="number" name="sort_order" value="0">
+      </label>
+    </div>
+    <label>电子书简介
+      <textarea name="description" rows="2" placeholder="可选，前台展示在卡片中"></textarea>
+    </label>
+    <div class="form-row">
+      <label>电子书文件 <em>*</em>
+        <input type="file" name="file" accept="application/pdf,application/epub+zip,.pdf,.epub" required>
+      </label>
+      <label class="checkbox"><input type="checkbox" name="visible" value="1" checked> 立即上架</label>
+    </div>
+    <button class="btn btn-primary" type="submit">上传电子书</button>
+  </form>
+</div>
+
+<h2 class="section-title">批量上传电子书</h2>
+<div class="panel">
+  <form class="form" method="post" enctype="multipart/form-data" action="/admin/ebooks/batch-upload">
+    <div class="form-row">
+      <label>所属分类
+        <select name="category_id">
+          <option value="0">未分类</option>
+          {% for c in cats %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="checkbox"><input type="checkbox" name="visible" value="1" checked> 立即上架</label>
+    </div>
+    <label>电子书文件（可多选） <em>*</em>
+      <input type="file" name="files" accept="application/pdf,application/epub+zip,.pdf,.epub" multiple required>
+    </label>
+    <p class="muted small">一次可选择多个 PDF / EPUB 文件；电子书标题自动取文件名（去掉扩展名），例如“PostgreSQL实战.pdf”生成标题“PostgreSQL实战”，并按选择顺序追加到该分类末尾。</p>
+    <button class="btn btn-primary" type="submit">批量上传</button>
+  </form>
+</div>
+
+<h2 class="section-title">电子书列表</h2>
+<div class="panel">
+  <table class="table">
+    <thead>
+      <tr><th>电子书信息</th><th>分类</th><th>格式</th><th class="num">大小</th><th class="num">排序</th><th>状态</th><th class="num">操作</th></tr>
+    </thead>
+    <tbody>
+      {% for b in rows %}
+      <tr>
+        <td>
+          <form class="photo-edit-form" method="post" enctype="multipart/form-data" action="/admin/ebooks/{{ b['id'] }}/update">
+            <input type="text" name="title" value="{{ b['title'] }}" required maxlength="200" class="photo-title-input">
+            <textarea name="description" rows="2" class="photo-desc-input" placeholder="可选简介">{{ b['description'] }}</textarea>
+            <div class="photo-meta-line">
+              <span class="muted small">{{ b['original_name'] }}</span>
+              <label class="muted small">分类
+                <select name="category_id" class="photo-cat-select">
+                  <option value="0" {% if not b['category_id'] %}selected{% endif %}>未分类</option>
+                  {% for c in cats %}<option value="{{ c['id'] }}" {% if b['category_id'] == c['id'] %}selected{% endif %}>{{ c['name'] }}</option>{% endfor %}
+                </select>
+              </label>
+              <label class="muted small">排序 <input type="number" name="sort_order" value="{{ b['sort_order'] }}" class="photo-sort-input"></label>
+              <label class="checkbox small"><input type="checkbox" name="visible" value="1" {% if b['visible'] %}checked{% endif %}> 上架</label>
+              <input type="file" name="file" accept="application/pdf,application/epub+zip,.pdf,.epub" class="photo-file-input" title="可选：替换电子书文件">
+              <button class="btn btn-sm btn-ghost" type="submit">保存</button>
+            </div>
+          </form>
+        </td>
+        <td>{% if b['category_name'] %}{{ b['category_name'] }}{% else %}<span class="muted">未分类</span>{% endif %}</td>
+        <td><span class="tag">{{ b['format'] | upper }}</span></td>
+        <td class="num">{{ b['file_size'] | human_size }}</td>
+        <td class="num nowrap">
+          <form method="post" action="/admin/ebooks/{{ b['id'] }}/move" class="inline"><input type="hidden" name="direction" value="up"><button class="btn btn-sm btn-ghost" type="submit" title="上移">↑</button></form>
+          <form method="post" action="/admin/ebooks/{{ b['id'] }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm btn-ghost" type="submit" title="下移">↓</button></form>
+        </td>
+        <td>{% if b['visible'] %}<span class="status-on">已上架</span>{% else %}<span class="status-off">已下架</span>{% endif %}</td>
+        <td class="num">
+          <a class="btn btn-sm btn-ghost" href="/ebooks/{{ b['id'] }}/read" target="_blank" rel="noopener">阅读</a>
+          <form method="post" action="/admin/ebooks/{{ b['id'] }}/delete" class="inline" onsubmit="return confirm('删除电子书【{{ b['title'] }}】及其文件？')">
+            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted" style="text-align:center;padding:20px">还没有电子书</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

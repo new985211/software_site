@@ -1,0 +1,58 @@
+{% extends "admin_base.html" %}
+{% set active = 'dashboard' %}
+{% block admin_content %}
+<h1 class="page-title">统计看板</h1>
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-num">{{ stats['total_dl'] }}</div><div class="stat-label">总下载量</div></div>
+  <div class="stat-card"><div class="stat-num">{{ stats['today_dl'] }}</div><div class="stat-label">今日下载</div></div>
+  <div class="stat-card"><div class="stat-num">{{ stats['online_sw'] }}<small>/{{ stats['total_sw'] }}</small></div><div class="stat-label">上架软件</div></div>
+  <div class="stat-card"><div class="stat-num">{{ stats['total_ips'] }}</div><div class="stat-label">独立IP数</div></div>
+  <div class="stat-card"><div class="stat-num">{{ stats['pending_comments'] }}</div><div class="stat-label">待审评论</div></div>
+  <a class="stat-card stat-link" href="/admin/review"><div class="stat-num">{{ stats['pending_sw'] + stats['pending_vulns'] + stats['pending_arts'] }}</div><div class="stat-label">待审投稿（软件 {{ stats['pending_sw'] }} / 漏洞 {{ stats['pending_vulns'] }} / 文章 {{ stats['pending_arts'] }}）</div></a>
+</div>
+
+<div class="panel">
+  <h2>近 7 日下载趋势</h2>
+  <div class="trend-chart">
+    {% for t in trend %}
+    <div class="trend-col">
+      <div class="trend-bar-wrap">
+        <div class="trend-bar" style="height: {{ (t['n'] / max_trend * 100) | round | int }}%" title="{{ t['day'] }}：{{ t['n'] }} 次"></div>
+      </div>
+      <div class="trend-num">{{ t['n'] }}</div>
+      <div class="trend-day">{{ t['day'] }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="panel-grid">
+  <div class="panel">
+    <h2>下载排行 TOP 10</h2>
+    <table class="table">
+      <thead><tr><th>软件</th><th class="num">浏览</th><th class="num">下载</th></tr></thead>
+      <tbody>
+        {% for t in top %}
+        <tr><td><a href="/software/{{ t['id'] }}">{{ t['name'] }}</a></td><td class="num muted">{{ t['view_count'] }}</td><td class="num"><span class="badge">{{ t['download_count'] }}</span></td></tr>
+        {% else %}<tr><td colspan="3" class="muted">暂无数据</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>搜索热词</h2>
+    <div class="hot-words">
+      {% for h in hot %}<span class="chip chip-tag">#{{ h['keyword'] }} <em>{{ h['c'] }}</em></span>
+      {% else %}<span class="muted">暂无搜索记录</span>{% endfor %}
+    </div>
+    <h2 style="margin-top:20px">最近下载 <a class="panel-link" href="/admin/logs">查看全部 →</a></h2>
+    <table class="table">
+      <thead><tr><th>软件</th><th>文件</th><th>IP地址</th><th>时间</th></tr></thead>
+      <tbody>
+        {% for r in recent %}
+        <tr><td>{{ r['software_name'] }}</td><td class="muted small">{{ r['file_label'] }}</td><td class="mono">{{ r['client_ip'] }}</td><td class="muted">{{ r['downloaded_at'] }}</td></tr>
+        {% else %}<tr><td colspan="4" class="muted">暂无下载记录</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

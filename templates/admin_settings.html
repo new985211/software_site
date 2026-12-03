@@ -1,0 +1,95 @@
+{% extends "admin_base.html" %}
+{% set active = 'settings' %}
+{% block admin_content %}
+<h1 class="page-title">站点设置</h1>
+<p class="muted small">这里的文字会直接显示在首页顶部横幅、公告条和页面底部，无需重启服务，保存后约 30 秒内全站生效。</p>
+{% if saved %}<div class="alert alert-ok">设置已保存。</div>{% endif %}
+<form method="post" action="/admin/settings" class="form">
+  <div class="panel">
+    <h2>首页横幅</h2>
+    <label>主标题
+      <input type="text" name="hero_title" value="{{ settings['hero_title'] }}" maxlength="60" required>
+    </label>
+    <label>副标题
+      <input type="text" name="hero_subtitle" value="{{ settings['hero_subtitle'] }}" maxlength="120">
+    </label>
+  </div>
+  <div class="panel">
+    <h2>公告条</h2>
+    <label>公告内容
+      <input type="text" name="announcement" value="{{ settings['announcement'] }}" maxlength="200" placeholder="留空则不显示公告条，例如：本周新增 XX 软件，欢迎下载体验">
+    </label>
+    <p class="muted small hint">填写后会在所有页面顶部显示一条醒目公告；清空即可关闭。</p>
+  </div>
+  <div class="panel">
+    <h2>页面底部</h2>
+    <label>底部说明
+      <input type="text" name="footer_text" value="{{ settings['footer_text'] }}" maxlength="200">
+    </label>
+    <label>联系方式
+      <input type="text" name="contact" value="{{ settings['contact'] }}" maxlength="100" placeholder="如：信息中心 张三 · 分机 8000">
+    </label>
+  </div>
+  <div class="panel">
+    <h2>前台展示风格</h2>
+    <div class="check-row">
+      <label class="checkbox"><input type="radio" name="front_view_mode" value="card" {% if settings.get('front_view_mode', 'card') != 'list' %}checked{% endif %}> 卡片式</label>
+      <label class="checkbox"><input type="radio" name="front_view_mode" value="list" {% if settings.get('front_view_mode') == 'list' %}checked{% endif %}> 列表式</label>
+    </div>
+    <p class="muted small hint">作用于客户端前台：软件列表、技术文章、电子书、网址导航等。卡片式展示更丰富，列表式更紧凑；保存后立即对全站访客生效。</p>
+  </div>
+  <div class="panel">
+    <h2>默认主页</h2>
+    <label>访客打开站点时默认进入
+      <select name="default_home">
+        {% for key, label, url in home_pages %}
+        <option value="{{ key }}" {% if settings.get('default_home', 'software') == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <p class="muted small hint">访问站点根地址 / 时自动进入所选页面；软件下载仍可通过顶部导航或 /software 访问。带搜索、分类或标签参数的旧链接仍展示软件列表。</p>
+  </div>
+  <div class="panel">
+    <h2>文档导入</h2>
+    <label>MHTML / HTML 导入大小上限（MB）
+      <input type="number" name="doc_max_mb" value="{{ settings['doc_max_mb'] }}" min="1" max="2048" step="1" required>
+    </label>
+    <p class="muted small hint">技术文章编辑页导入网页文档时生效，默认 100MB。请与 nginx / 上传大小限制保持一致。</p>
+  </div>
+  <div class="panel">
+    <h2>投稿员投稿限制</h2>
+    <div class="form-row">
+      <label>单个文件最大限额（MB）
+        <input type="number" name="submitter_max_file_mb" value="{{ settings['submitter_max_file_mb'] or 100 }}" min="1" max="2048" step="1" required>
+      </label>
+      <label>单个软件总容量限额（MB）
+        <input type="number" name="submitter_total_mb" value="{{ settings['submitter_total_mb'] or 500 }}" min="1" max="10240" step="1" required>
+      </label>
+    </div>
+    <p class="muted small hint">仅对投稿员账号生效，管理员上传不受限制。单个文件上限 100MB 指每个下载链接文件；总容量 500MB 指<b>一个软件项目下所有上传文件合计</b>，不是账号累计。</p>
+    <div class="check-row license-checks">
+      <span>允许投稿员选择的软件授权方式：</span>
+      {% set allowed = (settings['submitter_license_allowed'] or '').split(',') %}
+      {% for key, label in license_types.items() %}
+      <label class="checkbox"><input type="checkbox" name="license_allowed" value="{{ key }}" {% if key in allowed %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </div>
+    <p class="muted small hint">默认允许开源免费、免费授权激活、免激活使用闭源、破解逆向，限制"付费授权激活"；全部不勾选表示不限制（含付费授权激活）。</p>
+  </div>
+  <div class="panel">
+    <h2>站点开关</h2>
+    <div class="check-row">
+      <label class="checkbox"><input type="checkbox" name="allow_comment" value="1" {% if settings['allow_comment'] == '1' %}checked{% endif %}> 允许访客提交评论</label>
+      <p class="muted small hint">关闭后软件详情页不再显示评论输入框，已有评论仍正常展示。</p>
+    </div>
+    <div class="check-row">
+      <label class="checkbox"><input type="checkbox" name="maintenance" value="1" {% if settings['maintenance'] == '1' %}checked{% endif %}> 维护模式</label>
+      <p class="muted small hint">开启后访客只能看到维护提示页，管理员仍可正常登录后台整理内容。</p>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">保存设置</button>
+    <a class="btn btn-ghost" href="/">查看首页（维护模式下会显示维护页）</a>
+  </div>
+</form>
+{% endblock %}

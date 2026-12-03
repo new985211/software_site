@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}软件统计总览 - {{ site_name }}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="/">首页</a> / 软件统计总览</div>
+
+<section class="page-banner">
+  <h1>软件统计总览</h1>
+  <p class="muted">上架软件 {{ items | length }} 个 · 累计下载 {{ total_downloads }} 次 · 累计评分 {{ total_ratings }} 条</p>
+</section>
+
+<div class="stats-grid">
+  <div class="panel">
+    <h2>各维度平均星级</h2>
+    {% for d in dim_summary %}
+    <div class="stat-bar-row">
+      <span class="stat-label">{{ d.name }}</span>
+      <div class="stat-bar"><span class="stat-fill star-fill" style="width: {{ (d.avg / 5 * 100) | round(1) }}%"></span></div>
+      <span class="stat-value">{{ '%.1f' | format(d.avg) }} 星 · {{ d.count }} 人</span>
+    </div>
+    {% else %}
+    <p class="muted">暂无评价数据</p>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <h2>下载量排行（Top 10）</h2>
+    {% for s in top_dl %}
+    <div class="stat-bar-row">
+      <span class="stat-label"><a href="/software/{{ s.id }}">{{ s.name }}</a></span>
+      <div class="stat-bar"><span class="stat-fill dl-fill" style="width: {{ (s.downloads / max_dl * 100) | round(1) }}%"></span></div>
+      <span class="stat-value">{{ s.downloads }} 次</span>
+    </div>
+    {% else %}
+    <p class="muted">暂无下载数据</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="panel">
+  <h2>评分排行（Top 10）</h2>
+  <div class="table-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>排名</th><th>软件</th><th>综合星级</th><th class="num">评分人数</th><th class="num">下载量</th>
+          {% for d in dim_summary %}<th class="num">{{ d.name }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in top_rated %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><a href="/software/{{ s.id }}">{{ s.name }}</a></td>
+          <td>
+            <span class="stars">{% for i in range(1, 6) %}<span class="star {% if i <= (s.overall + 0.5) | int %}on{% endif %}">★</span>{% endfor %}</span>
+            {{ '%.1f' | format(s.overall) }}
+          </td>
+          <td class="num">{{ s.rating_count }}</td>
+          <td class="num">{{ s.downloads }}</td>
+          {% for p in s.per %}<td class="num">{{ '%.1f' | format(p.avg) }}（{{ p.count }}）</td>{% endfor %}
+        </tr>
+        {% else %}
+        <tr><td colspan="{{ 5 + dim_summary | length }}" class="muted">还没有用户评分</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

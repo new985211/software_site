@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}漏洞管理 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / 漏洞管理</nav>
+<div class="detail-head">
+  <div class="sw-icon sw-icon-lg vuln-icon">
+    <svg viewBox="0 0 24 24" width="40" height="40"><path d="M12 2L4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </div>
+  <div class="detail-info">
+    <h1>漏洞管理</h1>
+    <p class="muted">官方发布的漏洞通告与补丁包，共 {{ total }} 条</p>
+  </div>
+</div>
+
+<div class="detail-body">
+  <form class="filter-bar" method="get" action="/vulns">
+    <input type="text" name="q" value="{{ q }}" placeholder="搜索标题 / CVE 编号 / 影响产品…">
+    <button class="btn btn-ghost" type="submit">搜索</button>
+  </form>
+  <div class="chips" style="justify-content:flex-start">
+    <a class="chip {% if not cur_sev %}active{% endif %}" href="/vulns{% if q %}?q={{ q }}{% endif %}">全部</a>
+    {% for key, (label, cls) in severities.items() %}
+    <a class="chip {% if cur_sev == key %}active{% endif %}" href="/vulns?severity={{ key }}{% if q %}&q={{ q }}{% endif %}">{{ label }} <em class="muted">{{ sev_counts.get(key, 0) }}</em></a>
+    {% endfor %}
+  </div>
+
+  <div class="vuln-list">
+    {% for v in rows %}
+    {% set sev = severities.get(v['severity'], severities['medium']) %}
+    <div class="vuln-item">
+      <div class="vuln-main">
+        <div class="vuln-title-row">
+          <span class="sev {{ sev[1] }}">{{ sev[0] }}</span>
+          <a href="/vulns/{{ v['id'] }}"><strong>{{ v['title'] }}</strong></a>
+          {% if v['cve_no'] %}<span class="tag tag-tag mono">{{ v['cve_no'] }}</span>{% endif %}
+        </div>
+        <div class="muted small vuln-meta">
+          {% if v['affected_product'] %}影响：{{ v['affected_product'] }}{% if v['affected_version'] %}（{{ v['affected_version'] }}）{% endif %} · {% endif %}
+          补丁 {{ v['file_count'] }} 个 · {{ v['view_count'] }} 次浏览 · 发布于 {{ v['created_at'][:10] }}
+        </div>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="/vulns/{{ v['id'] }}">查看详情</a>
+    </div>
+    {% else %}
+    <p class="muted">暂无漏洞通告</p>
+    {% endfor %}
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pager">
+    {% if page > 1 %}<a class="btn btn-ghost btn-sm" href="?page={{ page - 1 }}{% if cur_sev %}&severity={{ cur_sev }}{% endif %}{% if q %}&q={{ q }}{% endif %}">上一页</a>{% endif %}
+    <span class="muted">{{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-ghost btn-sm" href="?page={{ page + 1 }}{% if cur_sev %}&severity={{ cur_sev }}{% endif %}{% if q %}&q={{ q }}{% endif %}">下一页</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

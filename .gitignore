@@ -1,0 +1,33 @@
+# 运行时数据与数据库
+data/
+docker-data/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 本地配置与密钥（保留 .env.example）
+.env
+
+# 离线镜像/打包产物（体积大，走发布包或 Release，不进 Git）
+software-site_docker_postgres/
+*.tar
+*.zip
+
+# 素材样例与离线安装包
+html/
+mhtml文档/
+*.apk
+*.epub
+
+# 书稿规划/设计文档（与本网站项目无关）
+docs/superpowers/
+
+# 技能/编辑器等本地文件
+.trae/
+.idea/
+.vscode/
+.DS_Store
+CLAUDE.md

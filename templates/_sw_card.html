@@ -1,0 +1,26 @@
+<div class="sw-card">
+  <div class="sw-icon" {% if s['category_color'] %}style="background:linear-gradient(135deg, {{ s['category_color'] }}, {{ s['category_color'] }}cc)"{% endif %}>{{ s['name'][:1] }}</div>
+  {% if s['recommended'] %}<span class="corner-badge">荐</span>{% endif %}
+  <div class="sw-body">
+    <h3>
+      {% if s['pin_weight'] %}<span class="pin-flag" title="置顶">顶</span>{% endif %}
+      <a href="/software/{{ s['id'] }}" title="{{ s['name'] }}">{{ s['name'] }}</a>
+    </h3>
+    <div class="sw-meta">
+      {% if s['version'] %}<span class="tag">v{{ s['version'] }}</span>{% endif %}
+      {% if s['category_name'] %}<span class="tag tag-cat">{{ s['category_name'] }}</span>{% endif %}
+      {% for t in tags_by_sw.get(s['id'], []) %}<span class="tag tag-tag">#{{ t }}</span>{% endfor %}
+    </div>
+    <p class="sw-desc">{{ s['description'] | plain | truncate(80, True, '…') }}</p>
+    <div class="sw-foot">
+      <span class="dl-count">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {{ s['download_count'] }} 次下载
+      </span>
+      <div class="sw-actions">
+        <a class="btn btn-ghost" href="/software/{{ s['id'] }}">详情</a>
+        <a class="btn btn-primary" href="/download-first/{{ s['id'] }}">下载</a>
+      </div>
+    </div>
+  </div>
+</div>

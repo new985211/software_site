@@ -1,0 +1,114 @@
+name: software-site
+
+# ============================================================
+#  局域网软件分享下载站 —— 容器编排
+#  一键启动：docker compose up -d --build
+#  访问地址：http://服务器IP:18080/   后台：/admin/login（admin/admin123）
+#  镜像均通过国内 registry mirror 拉取，pip 依赖走清华源（见 Dockerfile）
+#  可复制 .env.example 为 .env 覆盖下面的默认值
+# ============================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: software-site-postgres
+    restart: unless-stopped
+    command:
+      - -c
+      - max_connections=500
+      - -c
+      - shared_buffers=128MB
+    environment:
+      POSTGRES_DB: ${SITE_PG_DB:-software_site}
+      POSTGRES_USER: ${SITE_PG_USER:-sitesvc}
+      POSTGRES_PASSWORD: ${SITE_PG_PASSWORD:-SiteSvc2026}
+      # 显式指定 UTF8，避免 alpine 默认 locale 导致中文入库乱码
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+      TZ: Asia/Shanghai
+      PGTZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # 只绑到本机回环，方便用客户端工具排查；不需要可整段删掉
+      - "127.0.0.1:${PG_HOST_PORT:-15432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [site]
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: software-site:latest
+    container_name: software-site-app
+    restart: unless-stopped
+    environment:
+      SITE_DB_TYPE: postgres
+      SITE_PG_HOST: postgres
+      SITE_PG_PORT: "5432"
+      SITE_PG_USER: ${SITE_PG_USER:-sitesvc}
+      SITE_PG_PASSWORD: ${SITE_PG_PASSWORD:-SiteSvc2026}
+      SITE_PG_DB: ${SITE_PG_DB:-software_site}
+      # 生产务必改成随机串，否则会话签名密钥可被猜测：openssl rand -hex 32
+      SITE_SECRET_KEY: ${SITE_SECRET_KEY:-change-me-in-production}
+      SITE_NAME: ${SITE_NAME:-软件分享中心}
+      SITE_MAX_UPLOAD_MB: ${SITE_MAX_UPLOAD_MB:-2048}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
+      TZ: Asia/Shanghai
+    volumes:
+      - sitedata:/var/lib/software-site                                  # 浏览器上传的文件
+      - ${SOFTWARE_DIR:-./docker-data/software}:/srv/software:ro         # GB 级大文件目录（宿主机路径）
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [site]
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: software-site-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-18080}:80"
+    volumes:
+      - ./deploy/nginx-docker.conf:/etc/nginx/conf.d/default.conf:ro
+      # 必须与 app 挂在完全相同的路径，X-Accel-Redirect 大文件直出才能命中
+      - sitedata:/var/lib/software-site:ro
+      - ${SOFTWARE_DIR:-./docker-data/software}:/srv/software:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [site]
+
+  backup:
+    image: postgres:16-alpine
+    container_name: software-site-backup
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/docker-backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${SITE_PG_USER:-sitesvc}
+      PGPASSWORD: ${SITE_PG_PASSWORD:-SiteSvc2026}
+      PGDATABASE: ${SITE_PG_DB:-software_site}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-86400}
+      TZ: Asia/Shanghai
+    volumes:
+      - ./deploy/docker-backup.sh:/docker-backup.sh:ro
+      - ${BACKUP_DIR:-./docker-data/backup}:/backup
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [site]
+
+volumes:
+  pgdata:
+  sitedata:
+
+networks:
+  site:
+    driver: bridge

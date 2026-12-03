@@ -1,0 +1,68 @@
+{% extends "admin_base.html" %}
+{% set active = 'announcements' %}
+{% block title %}公告栏 - {{ site_name }}{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">公告栏</h1>
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+{% if saved %}<div class="alert alert-ok">公告已保存。</div>{% endif %}
+<p class="muted small">公告会显示在前台“公告栏”页面，并同步展示在留言板右侧。正文支持 Markdown；附件支持 docx / pdf，单个不超过 {{ max_size }}。上传 docx 后会自动转换为网页内容，访客无需下载即可直接查看；PDF 使用浏览器内置阅读器预览。</p>
+
+<h2 class="section-title">发布新公告</h2>
+<div class="panel">
+  <form class="form" method="post" enctype="multipart/form-data" action="/admin/announcements/add">
+    <label>公告标题 <em>*</em>
+      <input type="text" name="title" required maxlength="200" placeholder="如：关于本周五系统维护的通知">
+    </label>
+    <label>公告正文（支持 Markdown，可留空只发布附件）
+      <textarea name="content" rows="6" placeholder="可选。填写后显示在公告详情页正文区域。"></textarea>
+    </label>
+    <div class="form-row">
+      <label>附件文档（docx / pdf，可选）
+        <input type="file" name="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+      </label>
+      <label class="checkbox"><input type="checkbox" name="visible" value="1" checked> 立即发布</label>
+    </div>
+    <button class="btn btn-primary" type="submit">发布公告</button>
+  </form>
+</div>
+
+<h2 class="section-title">公告列表</h2>
+{% for r in rows %}
+<div class="panel ann-admin-item">
+  <form class="form" method="post" enctype="multipart/form-data" action="/admin/announcements/{{ r['id'] }}/update">
+    <div class="form-row">
+      <label>公告标题 <em>*</em>
+        <input type="text" name="title" value="{{ r['title'] }}" required maxlength="200">
+      </label>
+      <label class="checkbox" style="align-self:end;margin-bottom:18px"><input type="checkbox" name="visible" value="1" {% if r['visible'] %}checked{% endif %}> 显示</label>
+    </div>
+    <label>公告正文（支持 Markdown）
+      <textarea name="content" rows="5">{{ r['content'] }}</textarea>
+    </label>
+    <div class="form-row">
+      <label>上传 / 替换附件（docx / pdf）
+        <input type="file" name="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+      </label>
+      {% if r['doc_path'] %}
+      <label class="checkbox" style="align-self:end;margin-bottom:18px"><input type="checkbox" name="remove_doc" value="1"> 删除现有附件</label>
+      {% endif %}
+    </div>
+    {% if r['doc_path'] %}
+    <p class="muted small ann-current-doc">当前附件：<strong>{{ r['doc_name'] }}</strong> · {{ r['doc_size'] | human_size }} · {{ r['doc_type'] | upper }}
+      {% if r['doc_type'] == 'docx' and not r['doc_html'] %}（转换失败，前台将提示下载查看）{% endif %}
+      · <a href="/media/{{ r['doc_path'] }}" target="_blank" rel="noopener">查看原文件</a>
+    </p>
+    {% endif %}
+    <div class="form-actions">
+      <span class="muted small">创建：{{ r['created_at'] }} · 更新：{{ r['updated_at'] }}</span>
+      <button class="btn btn-primary" type="submit">保存公告</button>
+    </div>
+  </form>
+  <form method="post" action="/admin/announcements/{{ r['id'] }}/delete" onsubmit="return confirm('删除公告【{{ r['title'] }}】？附件文件也会一并删除。')" class="ann-delete-form">
+    <button class="btn btn-sm btn-danger" type="submit">删除公告</button>
+  </form>
+</div>
+{% else %}
+<div class="panel"><p class="muted">还没有公告，先在上方发布一条。</p></div>
+{% endfor %}
+{% endblock %}

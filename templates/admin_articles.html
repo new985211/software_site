@@ -1,0 +1,48 @@
+{% extends "admin_base.html" %}
+{% set active = 'articles' %}
+{% block admin_content %}
+<div class="page-head">
+  <h1 class="page-title">文章管理</h1>
+  <a class="btn btn-primary" href="/admin/articles/add">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>发布文章
+  </a>
+</div>
+
+<div class="panel">
+  <form class="filter-bar" method="get" action="/admin/articles">
+    <input type="text" name="q" value="{{ q }}" placeholder="搜索标题或投稿人…" style="max-width:320px">
+    <button class="btn btn-primary btn-sm" type="submit">搜索</button>
+  </form>
+  <table class="table">
+    <thead><tr><th>标题</th><th>封面</th><th>投稿人</th><th class="num">阅读</th><th>状态</th><th>更新时间</th><th style="width:210px">操作</th></tr></thead>
+    <tbody>
+      {% for a in rows %}
+      <tr>
+        <td><a href="/articles/{{ a['id'] }}" target="_blank">{{ a['title'] }}</a>
+          {% if a['content_type'] == 'collection' %}<span class="tag tag-cat">📚合集</span>
+          {% elif a['content_type'] == 'app' %}<span class="tag tag-cat">应用</span>
+          {% elif a['content_type'] == 'html' %}<span class="tag tag-cat">HTML</span>{% endif %}
+          {% if a['review_note'] and a['status'] == 0 %}<div class="review-note small">驳回：{{ a['review_note'] }}</div>{% endif %}
+        </td>
+        <td>{% if a['cover_url'] %}<span class="tag tag-cat">有封面</span>{% else %}<span class="muted small">无</span>{% endif %}</td>
+        <td>{{ a['submitter_name'] }}</td>
+        <td class="num muted">{{ a['view_count'] }}</td>
+        <td>{% if a['status'] == 1 %}<span class="status-on">已发布</span>
+          {% elif a['status'] == 2 %}<span class="status-pending">待审核</span>
+          {% else %}<span class="status-off">已下架/驳回</span>{% endif %}</td>
+        <td class="muted small nowrap">{{ a['updated_at'][:16] }}</td>
+        <td>
+          <a class="btn btn-sm btn-ghost" href="/admin/articles/{{ a['id'] }}/edit">编辑</a>
+          <form class="inline" method="post" action="/admin/articles/{{ a['id'] }}/delete"
+                onsubmit="return confirm('确定删除文章《{{ a['title'] }}》？封面图会一并删除。')">
+            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted" style="text-align:center;padding:30px">暂无文章</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

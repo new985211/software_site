@@ -1,0 +1,17 @@
+[Unit]
+Description=LAN Software Sharing Site (FastAPI)
+After=network.target mysql.service mariadb.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/software-site
+# 全部环境变量（数据库连接、站点名称、并发数等）由此文件提供，install.sh 生成
+EnvironmentFile=/etc/software-site/site.env
+# __PYTHON__ 由 install.sh 自动替换为安装了 fastapi 的解释器
+ExecStart=__PYTHON__ -m uvicorn main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ item['title'] }} - 公告栏 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / <a href="/announcements">公告栏</a> / 公告详情</nav>
+
+<section class="page-banner announce-banner">
+  <h1>{{ item['title'] }}</h1>
+  <p class="muted small">发布时间：{{ item['created_at'] }}{% if item['updated_at'] and item['updated_at'] != item['created_at'] %} · 更新：{{ item['updated_at'] }}{% endif %}</p>
+</section>
+
+{% if body_html %}
+<div class="panel md-content announce-content">{{ body_html | safe }}</div>
+{% endif %}
+
+{% if item['doc_path'] %}
+<div class="panel announce-doc">
+  <div class="announce-doc-head">
+    <h2 class="section-title">公告文档</h2>
+    <div class="announce-doc-actions">
+      <span class="muted small">{{ item['doc_name'] }} · {{ item['doc_size'] | human_size }}</span>
+      <a class="btn btn-ghost btn-sm" href="/media/{{ item['doc_path'] }}?download=1&name={{ item['doc_name'] | urlencode }}">下载文档</a>
+    </div>
+  </div>
+  {% if item['doc_type'] == 'pdf' %}
+  <iframe class="doc-frame" src="/media/{{ item['doc_path'] }}" title="公告 PDF 文档"></iframe>
+  {% elif item['doc_html'] %}
+  <iframe class="doc-frame" src="/media/{{ item['doc_html'] }}" title="公告 Word 文档" sandbox></iframe>
+  {% else %}
+  <p class="muted">该 Word 文档暂时无法在线预览，请点击上方“下载文档”查看。</p>
+  {% endif %}
+</div>
+{% elif not body_html %}
+<div class="panel"><p class="muted">该公告暂无正文或附件。</p></div>
+{% endif %}
+
+<p><a class="btn btn-ghost" href="/announcements">返回公告栏</a></p>
+{% endblock %}

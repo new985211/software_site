@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ item['title'] }} - 漏洞管理 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / <a href="/vulns">漏洞管理</a> / {{ item['title'] }}</nav>
+{% set sev = severities.get(item['severity'], severities['medium']) %}
+
+<div class="detail-head">
+  <div class="sw-icon sw-icon-lg vuln-icon">
+    <svg viewBox="0 0 24 24" width="40" height="40"><path d="M12 2L4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </div>
+  <div class="detail-info">
+    <h1><span class="sev {{ sev[1] }}">{{ sev[0] }}</span> {{ item['title'] }}</h1>
+    <div class="sw-meta">
+      {% if item['cve_no'] %}<span class="tag mono">{{ item['cve_no'] }}</span>{% endif %}
+      {% if item['affected_product'] %}<span class="tag tag-cat">影响：{{ item['affected_product'] }}{% if item['affected_version'] %} {{ item['affected_version'] }}{% endif %}</span>{% endif %}
+      <span class="tag">{{ item['view_count'] }} 次浏览</span>
+      <span class="tag">发布于 {{ item['created_at'][:10] }}</span>
+      {% if item['updated_at'][:10] != item['created_at'][:10] %}<span class="tag">更新于 {{ item['updated_at'][:10] }}</span>{% endif %}
+    </div>
+    {% if item['official_url'] %}
+    <p class="remark-line">官方公告：<a href="{{ item['official_url'] }}" target="_blank" rel="noopener noreferrer">{{ item['official_url'] }}</a></p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="detail-body">
+  <h2>补丁下载（{{ files | length }} 个文件）</h2>
+  <div class="file-list">
+    {% for f in files %}
+    <div class="file-row">
+      <div class="file-info">
+        <strong>{{ f['label'] }}</strong>
+        <span class="muted small">{{ f['original_name'] }} · {{ f['file_size'] | human_size }} · 已下载 {{ f['download_count'] }} 次</span>
+      </div>
+      <a class="btn btn-primary" href="/vuln-download/{{ f['id'] }}">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        下载
+      </a>
+    </div>
+    {% else %}<p class="muted">暂无补丁文件{% if item['official_url'] %}，请前往官方公告获取{% endif %}</p>{% endfor %}
+  </div>
+</div>
+
+<div class="detail-body">
+  <h2>漏洞详情</h2>
+  <div class="md-content">
+    {% if desc_html %}{{ desc_html | safe }}{% else %}<p class="muted">暂无详细描述。</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

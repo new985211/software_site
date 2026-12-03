@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理员登录 - {{ site_name }}</title>
+<link rel="stylesheet" href="/static/css/style.css?v=20261123a">
+</head>
+<body class="login-body">
+<div class="login-card">
+  <svg viewBox="0 0 24 24" class="login-icon"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+  <h1>{{ site_name }}</h1>
+  <p class="muted">管理员登录</p>
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  <form method="post" action="/admin/login">
+    <label>用户名<input type="text" name="username" required autofocus></label>
+    <label>密码<input type="password" name="password" required></label>
+    <button class="btn btn-primary btn-block" type="submit">登 录</button>
+  </form>
+  <a class="back-link" href="/admin/register">注册投稿员</a><br>
+  <a class="back-link" href="/">← 返回软件下载页</a>
+</div>
+</body>
+</html>

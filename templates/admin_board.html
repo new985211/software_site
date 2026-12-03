@@ -1,0 +1,63 @@
+{% extends "admin_base.html" %}
+{% set active = 'board' %}
+{% block title %}留言板 - {{ site_name }}{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">留言板</h1>
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+<p class="muted small">访客提交的留言与软件需求先进入待审核；回复内容可随时修改，审核通过后留言与回复会在前台公开展示。联系方式仅管理员可见。</p>
+
+<div class="board-tabs">
+  {% for key, label in status_text.items() %}
+  <a class="chip{% if status == key %} active{% endif %}" href="/admin/board?status={{ key }}">{{ label }}（{{ counts.get(key, 0) }}）</a>
+  {% endfor %}
+</div>
+
+{% for r in rows %}
+<article class="panel board-admin-item">
+  <div class="board-head">
+    <strong>{{ r['nickname'] }}</strong>
+    <span class="tag{% if r['kind'] == 'requirement' %} tag-cat{% endif %}">{{ kinds.get(r['kind'], '留言') }}</span>
+    <span class="status-{{ 'on' if r['status'] == 'approved' else 'off' }}">{{ status_text.get(r['status'], r['status']) }}</span>
+    <span class="muted small">{{ r['created_at'] }} · IP {{ r['client_ip'] }}</span>
+  </div>
+  {% if r['contact'] %}<p class="muted small">联系方式：{{ r['contact'] }}</p>{% endif %}
+  <p class="board-content">{{ r['content'] }}</p>
+
+  {% if r['reply'] %}
+  <div class="board-reply">
+    <div class="board-reply-head"><strong>当前回复</strong><span class="muted small">{{ r['replied_by'] }} · {{ r['replied_at'] }}</span></div>
+    <p class="board-content">{{ r['reply'] }}</p>
+  </div>
+  {% endif %}
+
+  <form class="form" method="post" action="/admin/board/{{ r['id'] }}/reply">
+    <input type="hidden" name="status" value="{{ status }}">
+    <label>管理员回复
+      <textarea name="reply" rows="3" maxlength="2000" placeholder="填写回复内容，留空不会覆盖原回复">{{ r['reply'] }}</textarea>
+    </label>
+    <button class="btn btn-primary btn-sm" type="submit">保存回复</button>
+  </form>
+
+  <div class="board-admin-actions">
+    {% if r['status'] != 'approved' %}
+    <form method="post" action="/admin/board/{{ r['id'] }}/approve" class="inline">
+      <input type="hidden" name="status" value="{{ status }}">
+      <button class="btn btn-sm btn-primary" type="submit">通过并公开</button>
+    </form>
+    {% endif %}
+    {% if r['status'] != 'rejected' %}
+    <form method="post" action="/admin/board/{{ r['id'] }}/reject" class="inline">
+      <input type="hidden" name="status" value="{{ status }}">
+      <button class="btn btn-sm btn-ghost" type="submit">驳回</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/admin/board/{{ r['id'] }}/delete" class="inline" onsubmit="return confirm('删除这条留言？')">
+      <input type="hidden" name="status" value="{{ status }}">
+      <button class="btn btn-sm btn-danger" type="submit">删除</button>
+    </form>
+  </div>
+</article>
+{% else %}
+<div class="panel"><p class="muted">当前分类下没有留言。</p></div>
+{% endfor %}
+{% endblock %}

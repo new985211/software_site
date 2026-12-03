@@ -1,0 +1,27 @@
+{% extends "admin_base.html" %}
+{% set active = 'audit' %}
+{% block admin_content %}
+<div class="page-head">
+  <h1 class="page-title">操作审计</h1>
+  <span class="muted small">最近 300 条管理操作记录</span>
+</div>
+<p class="muted small">记录管理员登录、软件与板块增删改、评论审核、站点设置、IP 封禁等操作，便于多人管理时追溯责任。</p>
+<div class="panel">
+  <table class="table">
+    <thead><tr><th>时间</th><th>管理员</th><th>操作</th><th>详情</th><th>来源IP</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="mono small nowrap">{{ r['created_at'] }}</td>
+        <td><strong>{{ r['admin_name'] }}</strong></td>
+        <td><span class="tag-pill">{{ r['action'] }}</span></td>
+        <td class="muted small detail">{{ r['detail'] or '—' }}</td>
+        <td class="mono small">{{ r['client_ip'] or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">暂无审计记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

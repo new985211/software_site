@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}音乐 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / 音乐</nav>
+
+<section class="page-banner">
+  <h1>音乐</h1>
+  <p class="muted">管理员后台上传，已上架 {{ music_count }} 首。选择分类或专辑后，随机 / 循环 / 单曲播放都只在当前列表内进行；也可直接下载到本地。</p>
+</section>
+
+{% if schedules %}
+<div class="music-schedule-note">
+  <span class="music-badge">定时广播</span>
+  {% for s in schedules %}
+  <span class="music-schedule-chip">{{ s['title'] }} · {{ s['weekday_text'] }} {{ s['start_time'] }}–{{ s['end_time'] }} · {{ s['target'] }} · {{ s['mode_text'] }}</span>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if sections %}
+<div class="panel music-panel" id="music-app">
+  <div class="photo-section-bar" id="music-section-bar">
+    {% for s in sections %}
+    <a class="btn btn-ghost music-section{% if current and s['id'] == current['id'] %} active{% endif %}" href="/music?cat={{ s['id'] }}">{{ s['name'] }}</a>
+    {% endfor %}
+  </div>
+
+  {% if current and current['albums'] %}
+  <div class="photo-section-bar music-album-bar">
+    <span class="muted small">专辑：</span>
+    <a class="btn btn-sm btn-ghost music-album{% if not selected_album %} active{% endif %}" href="/music?cat={{ current['id'] }}">全部</a>
+    {% for a in current['albums'] %}
+    <a class="btn btn-sm btn-ghost music-album{% if selected_album == a['id'] %} active{% endif %}" href="/music?cat={{ current['id'] }}&amp;album={{ a['id'] }}">{{ a['name'] }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if items %}
+  <div class="music-player">
+    <div class="music-broadcast" id="music-broadcast" hidden>
+      <span class="music-badge">定时广播</span>
+      <strong id="music-broadcast-title"></strong>
+      <span class="muted small" id="music-broadcast-info"></span>
+    </div>
+    <div class="music-now">
+      <span class="music-badge">正在播放</span>
+      <h2 id="music-title">{{ items[0]['title'] }}</h2>
+      <p class="muted" id="music-desc">{{ items[0]['description'] }}</p>
+    </div>
+    <audio id="music-audio" controls preload="metadata" src="{{ items[0]['url'] }}"></audio>
+    <div class="music-controls">
+      <button type="button" class="btn btn-ghost" id="music-prev">上一首</button>
+      <button type="button" class="btn btn-ghost" id="music-next">下一首</button>
+      <button type="button" class="btn btn-ghost music-mode active" data-mode="loop">列表循环</button>
+      <button type="button" class="btn btn-ghost music-mode" data-mode="random">随机播放</button>
+      <button type="button" class="btn btn-ghost music-mode" data-mode="single">单曲播放</button>
+      <a class="btn btn-primary" id="music-download" href="{{ items[0]['download_url'] }}" download>下载当前音乐</a>
+    </div>
+    <p class="muted small music-hint">点击列表中的音乐或播放器的播放键开始播放；列表循环播完最后一首回到第一首，随机播放不重复，单曲播放会一直重复当前这首。</p>
+  </div>
+
+  <h3 class="section-title">音乐列表 · <span id="music-section-name">{{ current['name'] if current else '' }}{% if selected_album_name %} / {{ selected_album_name }}{% endif %}</span></h3>
+  <div id="music-lists">
+    <div class="music-list" data-section="{{ current['id'] if current else 0 }}">
+      {% for m in items %}
+      <div class="music-item{% if loop.first %} current{% endif %}" data-index="{{ loop.index0 }}"
+           data-src="{{ m['url'] }}" data-title="{{ m['title'] }}"
+           data-desc="{{ m['description'] }}" data-download="{{ m['download_url'] }}">
+        <button type="button" class="music-item-play">
+          <span class="music-item-index">{{ loop.index }}</span>
+          <span class="music-item-title">{{ m['title'] }}</span>
+          <span class="music-item-meta">{{ m['size_text'] }}</span>
+        </button>
+        <a class="btn btn-sm btn-ghost" href="{{ m['download_url'] }}" download>下载</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">该分类下暂无已上架的音乐。</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="panel">
+  <p class="muted">暂无已上架的音乐，请管理员在后台“音乐”板块上传。</p>
+</div>
+{% endif %}
+{% endblock %}

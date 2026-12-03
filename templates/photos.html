@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}图片素材 - {{ site_name }}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="/">首页</a> / 图片素材</div>
+
+<section class="page-banner">
+  <h1>图片素材</h1>
+  <p class="muted">管理员后台上传，已上架 {{ photo_count }} 张。选择板块后，循环 / 随机 / 单张查看 / 全屏播放都只在该板块内进行。</p>
+</section>
+
+{% if sections %}
+<div class="panel photo-panel">
+  <div class="photo-section-bar" id="photo-section-bar">
+    {% for s in sections %}
+    <button type="button" class="btn btn-ghost photo-section{% if loop.first %} active{% endif %}" data-section="{{ s['id'] }}" data-bgm="{{ s['bgm'] }}">{{ s['name'] }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="photo-mode-bar" id="photo-mode-bar">
+    <button type="button" class="btn btn-ghost photo-mode active" data-mode="loop">循环播放</button>
+    <button type="button" class="btn btn-ghost photo-mode" data-mode="random">随机播放</button>
+    <button type="button" class="btn btn-ghost photo-mode" data-mode="single">单张查看</button>
+    <button type="button" class="btn btn-primary" id="photo-fullscreen-btn">全屏滚动播放</button>
+    <button type="button" class="btn btn-ghost" id="photo-bgm-btn" title="播放 / 暂停当前板块的背景音乐">背景音乐</button>
+    <audio id="photo-bgm" loop preload="none"></audio>
+  </div>
+
+  <div class="photo-stage">
+    <img id="photo-stage-img" src="{{ sections[0]['photos'][0]['url'] }}" alt="{{ sections[0]['photos'][0]['title'] }}">
+    <div class="photo-stage-caption">
+      <h2 id="photo-title">{{ sections[0]['photos'][0]['title'] }}</h2>
+      <p id="photo-desc">{{ sections[0]['photos'][0]['description'] }}</p>
+    </div>
+  </div>
+
+  <div class="photo-nav">
+    <button type="button" class="btn btn-ghost" id="photo-prev">上一张</button>
+    <button type="button" class="btn btn-ghost" id="photo-next">下一张</button>
+    <span class="muted small photo-hint">循环 / 随机模式每 5 秒自动切换；单张查看可点“上一张 / 下一张”或下方缩略图。板块配置了背景音乐时，可点“背景音乐”按钮边看边听。电视 / 大屏可直接访问 <code>/photos?fullscreen=1</code>（加 <code>&amp;mode=random</code> 为随机）自动全屏滚动播放。</span>
+  </div>
+
+  <h3 class="section-title">图片列表 · <span id="photo-section-name">{{ sections[0]['name'] }}</span></h3>
+  <div id="photo-lists">
+    {% for s in sections %}
+    <div class="photo-list" data-section="{{ s['id'] }}"{% if not loop.first %} hidden{% endif %}>
+      {% for p in s['photos'] %}
+      <button type="button" class="photo-item{% if loop.first %} current{% endif %}" data-index="{{ loop.index0 }}"
+              data-src="{{ p['url'] }}" data-title="{{ p['title'] }}" data-desc="{{ p['description'] }}">
+        <img src="{{ p['url'] }}" alt="{{ p['title'] }}" loading="lazy">
+        <span class="photo-item-title">{{ p['title'] }}</span>
+        <span class="photo-item-meta">{{ p['size_text'] }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="photo-fullscreen" id="photo-fullscreen" hidden>
+  <img id="photo-fs-img" src="" alt="">
+  <div class="photo-fs-caption">
+    <h2 id="photo-fs-title"></h2>
+    <p id="photo-fs-desc"></p>
+  </div>
+  <div class="photo-fs-bar">
+    <button type="button" class="btn btn-ghost" id="photo-fs-prev">上一张</button>
+    <button type="button" class="btn btn-ghost" id="photo-fs-next">下一张</button>
+    <button type="button" class="btn btn-primary" id="photo-fs-exit">退出全屏</button>
+  </div>
+</div>
+{% else %}
+<div class="panel">
+  <p class="muted">暂无已上架的图片素材，请管理员在后台“图片素材”板块上传。</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系统维护中 - {{ site_name }}</title>
+<link rel="stylesheet" href="/static/css/style.css?v=20261123a">
+</head>
+<body class="login-body">
+<div class="login-card">
+  <svg viewBox="0 0 24 24" class="login-icon"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 005.4-5.4l-2.9 2.9-2.1-2.1 2.9-2.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+  <h1>系统维护中</h1>
+  <p class="muted">网站正在升级维护，请稍后再访问。<br>如有急需请联系管理员。</p>
+  {% if admin %}<a class="btn btn-primary" href="/admin" style="margin-top:18px">进入后台管理</a>{% endif %}
+</div>
+</body>
+</html>

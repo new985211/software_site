@@ -1,0 +1,15 @@
+data/
+docker-data/
+software-site_docker_postgres/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+*.md
+deploy/
+Dockerfile
+docker-compose.yml
+.dockerignore
+.env
+.env.example

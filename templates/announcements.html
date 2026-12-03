@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}公告栏 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / 公告栏</nav>
+
+<section class="page-banner">
+  <h1>公告栏</h1>
+  <p class="muted">查看管理员发布的通知与公告，点击标题可查看正文及附件文档。</p>
+</section>
+
+<div class="announce-list">
+  {% for it in items %}
+  <a class="announce-card" href="/announcements/{{ it.row['id'] }}">
+    <div class="announce-card-head">
+      <h2>{{ it.row['title'] }}</h2>
+      <span class="muted small">{{ it.row['created_at'][:16] }}</span>
+    </div>
+    {% if it.summary %}<p class="announce-summary">{{ it.summary }}{% if it.row['content'] | length > 120 %}…{% endif %}</p>{% endif %}
+    <div class="announce-meta">
+      {% if it.row['doc_type'] %}<span class="tag">{{ it.row['doc_type'] | upper }} 文档</span>{% endif %}
+      <span class="muted small">查看详情 →</span>
+    </div>
+  </a>
+  {% else %}
+  <div class="panel">
+    <p class="muted">暂无公告，请管理员在后台“公告栏”发布。</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

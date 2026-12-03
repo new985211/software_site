@@ -1,0 +1,318 @@
+{% extends "admin_base.html" %}
+{% set active = 'music' %}
+{% block title %}音乐 - {{ site_name }}{% endblock %}
+{% block admin_content %}
+{% macro weekday_checks(selected) %}
+{% set labels = ['一', '二', '三', '四', '五', '六', '日'] %}
+<div class="schedule-days">
+  {% for d in range(1, 8) %}
+  <label class="schedule-day"><input type="checkbox" name="weekdays" value="{{ d }}"{% if d in selected %} checked{% endif %}><span>周{{ labels[d-1] }}</span></label>
+  {% endfor %}
+  <button type="button" class="btn btn-sm btn-ghost" data-weekdays="1,2,3,4,5">工作日</button>
+  <button type="button" class="btn btn-sm btn-ghost" data-weekdays="6,7">周末</button>
+  <button type="button" class="btn btn-sm btn-ghost" data-weekdays="1,2,3,4,5,6,7">每天</button>
+</div>
+{% endmacro %}
+<h1 class="page-title">音乐</h1>
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+{% if uploaded %}<div class="alert alert-ok">已成功上传 {{ uploaded }} 首音乐{% if skipped %}，跳过 {{ skipped }} 个文件（格式不支持或超出大小限制）{% endif %}。</div>{% endif %}
+<p class="muted small">先建音乐分类，可在分类下建立专辑，再上传音乐并归入分类（可选专辑）；支持单个上传或按分类批量上传（标题自动取文件名）。前台按分类展示，分类下可再按专辑筛选，随机 / 循环 / 单曲播放只在当前列表内生效，并提供下载。支持 mp3 / wav / ogg / m4a / aac / flac，单个文件上限 {{ max_size }}。</p>
+
+<h2 class="section-title">音乐分类</h2>
+<div class="panel">
+  <table class="table">
+    <thead><tr><th class="num">顺序</th><th>分类名称</th><th class="num">音乐数</th><th>显示</th><th class="num">操作</th></tr></thead>
+    <tbody>
+      {% for c in cats %}
+      <tr>
+        <td class="num">{{ c['sort_order'] }}</td>
+        <td>
+          <form method="post" action="/admin/music/category/{{ c['id'] }}/update" class="inline">
+            <input type="text" name="name" value="{{ c['name'] }}" required maxlength="60" class="nav-cat-name">
+            <label class="checkbox small"><input type="checkbox" name="visible" value="1" {% if c['visible'] %}checked{% endif %}> 显示</label>
+            <button class="btn btn-sm btn-ghost" type="submit">保存</button>
+          </form>
+        </td>
+        <td class="num">{{ counts.get(c['id'], 0) }}</td>
+        <td>{% if c['visible'] %}<span class="status-on">是</span>{% else %}<span class="status-off">否</span>{% endif %}</td>
+        <td class="num nowrap">
+          <form method="post" action="/admin/music/category/{{ c['id'] }}/move" class="inline"><input type="hidden" name="direction" value="up"><button class="btn btn-sm btn-ghost" type="submit" title="上移">↑</button></form>
+          <form method="post" action="/admin/music/category/{{ c['id'] }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm btn-ghost" type="submit" title="下移">↓</button></form>
+          <form method="post" action="/admin/music/category/{{ c['id'] }}/delete" class="inline" onsubmit="return confirm('删除分类【{{ c['name'] }}】？该分类下需要没有音乐')">
+            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted" style="text-align:center;padding:20px">还没有音乐分类</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/admin/music/category/add" class="form form-inline" style="margin-top:12px">
+    <label>分类名称<input type="text" name="name" required placeholder="如：轻音乐" maxlength="60"></label>
+    <label>排序号<input type="number" name="sort_order" value="0"></label>
+    <button class="btn btn-primary" type="submit">添加分类</button>
+  </form>
+</div>
+
+<h2 class="section-title">音乐专辑</h2>
+<div class="panel">
+  <table class="table">
+    <thead><tr><th class="num">顺序</th><th>专辑名称</th><th>所属分类</th><th class="num">音乐数</th><th class="num">操作</th></tr></thead>
+    <tbody>
+      {% for a in albums %}
+      <tr>
+        <td class="num">{{ a['sort_order'] }}</td>
+        <td>
+          <form method="post" action="/admin/music/album/{{ a['id'] }}/update" class="inline">
+            <input type="text" name="name" value="{{ a['name'] }}" required maxlength="80" class="nav-cat-name">
+            <label class="checkbox small"><input type="checkbox" name="visible" value="1" {% if a['visible'] %}checked{% endif %}> 显示</label>
+            <button class="btn btn-sm btn-ghost" type="submit">保存</button>
+          </form>
+        </td>
+        <td>{% if a['category_name'] %}{{ a['category_name'] }}{% else %}<span class="muted">未分类</span>{% endif %}</td>
+        <td class="num">{{ album_counts.get(a['id'], 0) }}</td>
+        <td class="num nowrap">
+          <form method="post" action="/admin/music/album/{{ a['id'] }}/move" class="inline"><input type="hidden" name="direction" value="up"><button class="btn btn-sm btn-ghost" type="submit" title="上移">↑</button></form>
+          <form method="post" action="/admin/music/album/{{ a['id'] }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm btn-ghost" type="submit" title="下移">↓</button></form>
+          <form method="post" action="/admin/music/album/{{ a['id'] }}/delete" class="inline" onsubmit="return confirm('删除专辑【{{ a['name'] }}】？专辑内的音乐会保留，变为未分专辑')">
+            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted" style="text-align:center;padding:20px">还没有音乐专辑，请在下方添加</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/admin/music/album/add" class="form form-inline" style="margin-top:12px">
+    <label>所属分类
+      <select name="category_id">
+        {% for c in cats %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>专辑名称<input type="text" name="name" required placeholder="如：晚安曲" maxlength="80"></label>
+    <label>排序号<input type="number" name="sort_order" value="0"></label>
+    <button class="btn btn-primary" type="submit">添加专辑</button>
+  </form>
+  {% if not cats %}<p class="muted small">请先添加音乐分类，再添加专辑。</p>{% endif %}
+</div>
+
+<h2 class="section-title" id="schedule">定时广播</h2>
+<div class="panel">
+  <p class="muted small">按星期和时段自动播放：到达开始时间后，自动把播放器切换为所选分类（或该分类下的某个专辑）的曲目，按所选方式播放；到达结束时间自动停止并恢复原列表。计划在访客打开“音乐”页面时由浏览器执行，因此需要页面保持打开；浏览器可能拦截自动播放，访客需先与页面交互一次或允许本站自动播放。时段不支持跨天（结束时间需晚于开始时间）。</p>
+  {% for s in schedules %}
+  <form class="schedule-item" method="post" action="/admin/music/schedule/{{ s['id'] }}/update" data-album-filter>
+    <div class="schedule-row">
+      <label>名称<input type="text" name="title" value="{{ s['title'] }}" required maxlength="80" class="schedule-name"></label>
+      <label>开始<input type="time" name="start_time" value="{{ s['start_time'] }}" required></label>
+      <label>结束<input type="time" name="end_time" value="{{ s['end_time'] }}" required></label>
+      <label>播放方式
+        <select name="play_mode">
+          <option value="loop" {% if s['play_mode'] == 'loop' %}selected{% endif %}>列表循环</option>
+          <option value="random" {% if s['play_mode'] == 'random' %}selected{% endif %}>随机播放</option>
+          <option value="single" {% if s['play_mode'] == 'single' %}selected{% endif %}>单曲循环</option>
+        </select>
+      </label>
+      <label class="checkbox"><input type="checkbox" name="enabled" value="1" {% if s['enabled'] %}checked{% endif %}> 启用</label>
+    </div>
+    <div class="schedule-row">
+      {{ weekday_checks(s['days']) }}
+      <label>分类
+        <select name="category_id">
+          <option value="0" {% if not s['category_id'] %}selected{% endif %}>未分类</option>
+          {% for c in cats %}<option value="{{ c['id'] }}" {% if s['category_id'] == c['id'] %}selected{% endif %}>{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>专辑
+        <select name="album_id">
+          <option value="0" {% if not s['album_id'] %}selected{% endif %}>整个分类</option>
+          {% for a in albums %}<option value="{{ a['id'] }}" data-cat="{{ a['category_id'] }}" {% if s['album_id'] == a['id'] %}selected{% endif %}>{{ a['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>排序<input type="number" name="sort_order" value="{{ s['sort_order'] }}" class="schedule-sort"></label>
+    </div>
+    <div class="schedule-actions">
+      <span class="muted small">{{ s['weekday_text'] }} · {{ s['start_time'] }}–{{ s['end_time'] }} · {{ s['target'] }} · {{ s['track_count'] }} 首</span>
+      <span class="schedule-buttons">
+        <button class="btn btn-sm btn-primary" type="submit">保存</button>
+        <button class="btn btn-sm btn-danger" type="submit" formnovalidate
+                formaction="/admin/music/schedule/{{ s['id'] }}/delete"
+                onclick="return confirm('删除定时广播【{{ s['title'] }}】？')">删除</button>
+      </span>
+    </div>
+  </form>
+  {% else %}
+  <p class="muted" style="text-align:center;padding:14px 0">还没有定时广播计划，请在下方添加</p>
+  {% endfor %}
+
+  {% if cats %}
+  <form class="schedule-item schedule-add" method="post" action="/admin/music/schedule/add" data-album-filter>
+    <div class="schedule-row">
+      <label>名称<input type="text" name="title" required maxlength="80" placeholder="如：早间广播" class="schedule-name"></label>
+      <label>开始<input type="time" name="start_time" value="08:00" required></label>
+      <label>结束<input type="time" name="end_time" value="09:00" required></label>
+      <label>播放方式
+        <select name="play_mode">
+          <option value="loop">列表循环</option>
+          <option value="random">随机播放</option>
+          <option value="single">单曲循环</option>
+        </select>
+      </label>
+      <label class="checkbox"><input type="checkbox" name="enabled" value="1" checked> 启用</label>
+    </div>
+    <div class="schedule-row">
+      {{ weekday_checks([1, 2, 3, 4, 5]) }}
+      <label>分类
+        <select name="category_id">
+          <option value="0">未分类</option>
+          {% for c in cats %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>专辑
+        <select name="album_id">
+          <option value="0">整个分类</option>
+          {% for a in albums %}<option value="{{ a['id'] }}" data-cat="{{ a['category_id'] }}">{{ a['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>排序<input type="number" name="sort_order" value="0" class="schedule-sort"></label>
+    </div>
+    <div class="schedule-actions">
+      <span class="muted small">到点自动播放，时段结束自动停止</span>
+      <button class="btn btn-primary" type="submit">添加计划</button>
+    </div>
+  </form>
+  {% else %}
+  <p class="muted small">请先添加音乐分类，再添加定时广播计划。</p>
+  {% endif %}
+</div>
+<script>
+document.querySelectorAll("[data-weekdays]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var form = btn.closest("form");
+    if (!form) return;
+    var days = btn.getAttribute("data-weekdays").split(",");
+    form.querySelectorAll('input[name="weekdays"]').forEach(function (box) {
+      box.checked = days.indexOf(box.value) !== -1;
+    });
+  });
+});
+</script>
+
+<h2 class="section-title">上传新音乐</h2>
+<div class="panel">
+  <form class="form" method="post" enctype="multipart/form-data" action="/admin/music/add" data-album-filter>
+    <div class="form-row">
+      <label>音乐标题 <em>*</em>
+        <input type="text" name="title" required maxlength="200" placeholder="如：清晨">
+      </label>
+      <label>所属分类
+        <select name="category_id">
+          <option value="0">未分类</option>
+          {% for c in cats %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>所属专辑
+        <select name="album_id">
+          <option value="0">未分专辑</option>
+          {% for a in albums %}<option value="{{ a['id'] }}" data-cat="{{ a['category_id'] }}">{{ a['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>排序号
+        <input type="number" name="sort_order" value="0">
+      </label>
+    </div>
+    <label>音乐简介
+      <textarea name="description" rows="2" placeholder="可选，前台展示在播放器下方"></textarea>
+    </label>
+    <div class="form-row">
+      <label>音乐文件 <em>*</em>
+        <input type="file" name="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/flac,.mp3,.wav,.ogg,.m4a,.aac,.flac" required>
+      </label>
+      <label class="checkbox"><input type="checkbox" name="visible" value="1" checked> 立即上架</label>
+    </div>
+    <button class="btn btn-primary" type="submit">上传音乐</button>
+  </form>
+</div>
+
+<h2 class="section-title">批量上传音乐</h2>
+<div class="panel">
+  <form class="form" method="post" enctype="multipart/form-data" action="/admin/music/batch-upload" data-album-filter>
+    <div class="form-row">
+      <label>所属分类
+        <select name="category_id">
+          <option value="0">未分类</option>
+          {% for c in cats %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>所属专辑
+        <select name="album_id">
+          <option value="0">未分专辑</option>
+          {% for a in albums %}<option value="{{ a['id'] }}" data-cat="{{ a['category_id'] }}">{{ a['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="checkbox"><input type="checkbox" name="visible" value="1" checked> 立即上架</label>
+    </div>
+    <label>音乐文件（可多选） <em>*</em>
+      <input type="file" name="files" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/flac,.mp3,.wav,.ogg,.m4a,.aac,.flac" multiple required>
+    </label>
+    <p class="muted small">一次可选择多个文件；音乐标题自动取文件名（去掉扩展名），例如“晴天.mp3”生成标题“晴天”，并按选择顺序追加到该分类末尾。</p>
+    <button class="btn btn-primary" type="submit">批量上传</button>
+  </form>
+</div>
+
+<h2 class="section-title">音乐列表</h2>
+<div class="panel">
+  <table class="table">
+    <thead>
+      <tr><th>音乐信息</th><th>分类</th><th class="num">大小</th><th class="num">排序</th><th>状态</th><th class="num">操作</th></tr>
+    </thead>
+    <tbody>
+      {% for m in rows %}
+      <tr>
+        <td>
+          <form class="photo-edit-form" method="post" enctype="multipart/form-data" action="/admin/music/{{ m['id'] }}/update" data-album-filter>
+            <input type="text" name="title" value="{{ m['title'] }}" required maxlength="200" class="photo-title-input">
+            <textarea name="description" rows="2" class="photo-desc-input" placeholder="可选简介">{{ m['description'] }}</textarea>
+            <div class="photo-meta-line">
+              <span class="muted small">{{ m['original_name'] }}</span>
+              <label class="muted small">分类
+                <select name="category_id" class="photo-cat-select">
+                  <option value="0" {% if not m['category_id'] %}selected{% endif %}>未分类</option>
+                  {% for c in cats %}<option value="{{ c['id'] }}" {% if m['category_id'] == c['id'] %}selected{% endif %}>{{ c['name'] }}</option>{% endfor %}
+                </select>
+              </label>
+              <label class="muted small">专辑
+                <select name="album_id" class="photo-cat-select">
+                  <option value="0" {% if not m['album_id'] %}selected{% endif %}>未分专辑</option>
+                  {% for a in albums %}<option value="{{ a['id'] }}" data-cat="{{ a['category_id'] }}" {% if m['album_id'] == a['id'] %}selected{% endif %}>{{ a['name'] }}</option>{% endfor %}
+                </select>
+              </label>
+              <label class="muted small">排序 <input type="number" name="sort_order" value="{{ m['sort_order'] }}" class="photo-sort-input"></label>
+              <label class="checkbox small"><input type="checkbox" name="visible" value="1" {% if m['visible'] %}checked{% endif %}> 上架</label>
+              <input type="file" name="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/flac,.mp3,.wav,.ogg,.m4a,.aac,.flac" class="photo-file-input" title="可选：替换音乐文件">
+              <button class="btn btn-sm btn-ghost" type="submit">保存</button>
+            </div>
+          </form>
+        </td>
+        <td>{% if m['category_name'] %}{{ m['category_name'] }}{% else %}<span class="muted">未分类</span>{% endif %}{% if m['album_name'] %} <span class="muted">· {{ m['album_name'] }}</span>{% endif %}</td>
+        <td class="num">{{ m['file_size'] | human_size }}</td>
+        <td class="num nowrap">
+          <form method="post" action="/admin/music/{{ m['id'] }}/move" class="inline"><input type="hidden" name="direction" value="up"><button class="btn btn-sm btn-ghost" type="submit" title="上移">↑</button></form>
+          <form method="post" action="/admin/music/{{ m['id'] }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm btn-ghost" type="submit" title="下移">↓</button></form>
+        </td>
+        <td>{% if m['visible'] %}<span class="status-on">已上架</span>{% else %}<span class="status-off">已下架</span>{% endif %}</td>
+        <td class="num">
+          <a class="btn btn-sm btn-ghost" href="/media/{{ m['file_path'] }}" target="_blank" rel="noopener">试听</a>
+          <form method="post" action="/admin/music/{{ m['id'] }}/delete" class="inline" onsubmit="return confirm('删除音乐【{{ m['title'] }}】及其文件？')">
+            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted" style="text-align:center;padding:20px">还没有音乐</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

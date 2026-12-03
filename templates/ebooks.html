@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}电子书 - {{ site_name }}{% endblock %}
+{% block content %}
+<nav class="crumb"><a href="/">首页</a> / 电子书</nav>
+
+<section class="page-banner">
+  <h1>电子书</h1>
+  <p class="muted">已上架 {{ ebook_count }} 本。支持 PDF 与 EPUB：可直接在网页内在线阅读，也可下载到本地。</p>
+</section>
+
+{% if sections %}
+{% for s in sections %}
+<h2 class="section-title">{{ s['name'] }}</h2>
+<div class="ebook-grid">
+  {% for e in s['items'] %}
+  <article class="ebook-card">
+    <div class="ebook-cover ebook-cover-{{ e['format'] | lower }}">{{ e['format'] }}</div>
+    <div class="ebook-info">
+      <h3>{{ e['title'] }}</h3>
+      {% if e['description'] %}<p class="muted small ebook-desc">{{ e['description'] }}</p>{% endif %}
+      <p class="muted small">{{ e['format'] }} · {{ e['size_text'] }}</p>
+      <div class="ebook-actions">
+        <a class="btn btn-primary btn-sm" href="{{ e['read_url'] }}" target="_blank" rel="noopener">在线阅读</a>
+        <a class="btn btn-ghost btn-sm" href="{{ e['download_url'] }}" download>下载</a>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endfor %}
+{% else %}
+<div class="panel">
+  <p class="muted">暂无已上架的电子书，请管理员在后台“电子书”板块上传。</p>
+</div>
+{% endif %}
+{% endblock %}

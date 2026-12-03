@@ -1,0 +1,103 @@
+{% extends "admin_base.html" %}
+{% set active = 'submit_sw' if submitter_mode else 'software' %}
+{% block title %}{{ page_title }} - {{ site_name }}{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">{{ page_title }}</h1>
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+{% if submitter_mode and item and item['revision_of'] %}
+<div class="alert alert-ok">这是对已发布软件的更新：保存后需管理员审核，审核通过前前台仍提供原版本下载。</div>
+{% elif submitter_mode and item and item['review_note'] %}
+<div class="alert alert-error">审核驳回：{{ item['review_note'] }}（修改后保存将重新提交审核）</div>
+{% elif submitter_mode %}
+<div class="alert alert-ok">提交后需管理员审核，通过后才会出现在前台页面</div>
+{% endif %}
+<form class="panel form" method="post" enctype="multipart/form-data" action="{{ form_action }}">
+  {% set cur_dev = item['developer'] if item else (form.get('developer','') if form else '') %}
+  {% set cur_lic = item['license_type'] if item else (form.get('license_type','') if form else '') %}
+  <div class="form-row">
+    <label>软件名称 <em>*</em>
+      <input type="text" name="name" required value="{{ item['name'] if item else (form.get('name','') if form else '') }}">
+    </label>
+    <label>版本号
+      <input type="text" name="version" placeholder="如 1.0.0" value="{{ item['version'] if item else (form.get('version','') if form else '') }}">
+    </label>
+  </div>
+  <div class="form-row">
+    <label>软件开发者 / 上传分享者 <em>*</em>
+      <input type="text" name="developer" maxlength="128" required value="{{ cur_dev }}" placeholder="个人、团队或公司名称">
+    </label>
+    <label>软件授权方式 <em>*</em>
+      <select name="license_type" required>
+        <option value="">请选择授权方式</option>
+        {% for opt in license_options %}
+        <option value="{{ opt.value }}" {% if cur_lic == opt.value %}selected{% endif %}>{{ opt.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="form-row">
+    <label>所属板块
+      <select name="category_id">
+        <option value="0">未分类</option>
+        {% for c in cats %}
+        <option value="{{ c['id'] }}" {% if item and item['category_id'] == c['id'] %}selected{% endif %}>{{ c['name'] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>标签（逗号分隔，如：办公,必备,绿色版）
+      <input type="text" name="tags" value="{{ tags_text }}" placeholder="办公, 必备">
+    </label>
+  </div>
+  <label>管理员备注（显示在详情页，简短说明）
+    <input type="text" name="remark" maxlength="255" value="{{ item['remark'] if item else (form.get('remark','') if form else '') }}" placeholder="如：仅限研发部使用 / 需配合许可证">
+  </label>
+  <label>使用说明（支持 Markdown 语法）
+    <div class="md-toolbar">
+      <button type="button" class="btn btn-sm btn-ghost md-upload-btn" data-kind="image">📷 插入图片</button>
+      <button type="button" class="btn btn-sm btn-ghost md-upload-btn" data-kind="video">🎬 插入视频</button>
+      <span class="muted small md-tip">可直接 Ctrl+V 粘贴截图，或拖入图片/视频</span>
+    </div>
+    <textarea name="description" class="md-editor" rows="10" placeholder="软件简介、安装步骤、使用方法、注意事项…">{{ item['description'] if item else (form.get('description','') if form else '') }}</textarea>
+  </label>
+  {% if not submitter_mode %}
+  <div class="check-row">
+    <label class="checkbox"><input type="checkbox" name="recommended" value="1" {% if item and item['recommended'] %}checked{% elif form and form.get('recommended') %}checked{% endif %}> 推荐（卡片加"荐"角标）</label>
+    {% if item and not item['revision_of'] %}<label class="checkbox"><input type="checkbox" name="status" value="1" {% if item['status'] %}checked{% endif %}> 上架（取消勾选则下架）</label>{% endif %}
+  </div>
+  {% endif %}
+
+  <h2 class="form-section">软件包文件</h2>
+  {% if quota %}
+  <div class="alert alert-ok">投稿限额：单个文件不超过 {{ quota.single_mb }} MB；本软件所有上传文件合计不超过 {{ quota.total_mb }} MB，已用 {{ quota.used_mb }} MB，剩余 {{ quota.remaining_mb }} MB。</div>
+  {% endif %}
+  {% if item %}
+  <div class="existing-files">
+    {% for f in files %}
+    <div class="file-edit-row">
+      <input type="hidden" name="existing_ids" value="{{ f['id'] }}">
+      <input type="text" name="existing_labels" value="{{ f['label'] }}" class="label-input">
+      <span class="muted small mono">{{ f['original_name'] }} · {% if f['source_type'] == 'link' %}外链{% else %}{{ f['file_size'] | human_size }}{% endif %} · 下载 {{ f['download_count'] }} 次</span>
+      <label class="checkbox small"><input type="checkbox" name="delete_ids" value="{{ f['id'] }}"> 删除</label>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div id="file-rows">
+    <div class="file-new-row">
+      <input type="text" name="file_labels" placeholder="备注标签，如：64位安装包" class="label-input">
+      <input type="text" name="file_paths" class="mono" placeholder="服务器路径（大文件用）/srv/software/xx.deb">
+      <input type="text" name="file_links" class="mono" placeholder="或填下载链接（支持内网 http，可省略协议头）">
+      <span class="file-picked muted small"></span>
+      <input type="file" name="files_0">
+      <button type="button" class="btn btn-sm btn-danger row-del" title="移除本行">×</button>
+    </div>
+  </div>
+  <button type="button" class="btn btn-ghost btn-sm" id="add-file-row">＋ 再添加一个软件包</button>
+  <p class="muted small">每行先写备注标签，再三选一：填服务器路径（大文件推荐）、填下载链接（跳转到外部地址，如网盘/官网）、选择上传文件（支持 exe/msi/zip/7z/rar/iso/pdf/md/doc 等文档压缩格式）；三者都留空则该行忽略。{% if not item %}至少添加一个。{% endif %}</p>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ cancel_url }}">取消</a>
+    <button class="btn btn-primary" type="submit">{% if submitter_mode %}{% if item and item['revision_of'] %}保存并提交更新{% elif item %}保存并重新提交{% else %}提交审核{% endif %}{% else %}{% if item %}保存修改{% else %}确认添加{% endif %}{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

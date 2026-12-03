@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}管理后台 - {{ site_name }}{% endblock %}
+{% block body_class %}admin-page{% endblock %}
+{% block content %}
+<div class="admin-layout">
+  <aside class="admin-side">
+    <div class="admin-user">
+      <div class="avatar">{{ admin['username'][:1] | upper }}</div>
+      <div><strong>{{ admin['username'] }}</strong><br><span class="muted">{% if admin['role'] == 'admin' %}管理员{% else %}投稿员{% if admin.get('approval_status') == 'pending' %}（待审核）{% elif admin.get('approval_status') == 'rejected' %}（已驳回）{% endif %}{% endif %}</span></div>
+    </div>
+    <nav class="side-nav">
+      {% if admin['role'] == 'admin' %}
+      <a href="/admin" class="{% if active == 'dashboard' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>统计看板</a>
+      <a href="/admin/software" class="{% if active == 'software' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>软件管理</a>
+      {% if active == 'software' %}
+      {% set cur_cat = request.query_params.get('category', '') %}
+      <div class="side-cats">
+        <div class="side-cats-title">软件分类筛选</div>
+        <div class="side-cats-list">
+          <a href="/admin/software" class="{% if not cur_cat %}active{% endif %}">全部</a>
+          {% for c in admin_categories() %}
+          <a href="/admin/software?category={{ c['id'] }}" class="{% if cur_cat == c['id']|string %}active{% endif %}">{{ c['name'] }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      <a href="/admin/review" class="{% if active == 'review' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>投稿审核</a>
+      <a href="/admin/vulns" class="{% if active == 'vulns' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 2L4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>漏洞管理</a>
+      <a href="/admin/articles" class="{% if active == 'articles' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM4 4v12a4 4 0 004 4M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>文章管理</a>
+      <a href="/admin/videos" class="{% if active == 'videos' %}active{% endif %}"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 10l6-3v10l-6-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>教学视频</a>
+      <a href="/admin/photos" class="{% if active == 'photos' %}active{% endif %}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="2" fill="currentColor"/><path d="M3 17l5-4 4 3 4-4 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>图片素材</a>
+      <a href="/admin/music" class="{% if active == 'music' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>音乐</a>
+      <a href="/admin/ebooks" class="{% if active == 'ebooks' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M4 4h6a2 2 0 012 2v14a2 2 0 00-2-2H4zM20 4h-6a2 2 0 00-2 2v14a2 2 0 012-2h6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>电子书</a>
+      <a href="/admin/board" class="{% if active == 'board' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>留言板</a>
+      <a href="/admin/announcements" class="{% if active == 'announcements' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1zM16 8a5 5 0 010 8M19 5a9 9 0 010 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>公告栏</a>
+      <a href="/admin/category" class="{% if active == 'category' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M8 8h8v8H8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>板块管理</a>
+      <a href="/admin/blocks" class="{% if active == 'blocks' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>首页布局</a>
+      <a href="/admin/nav" class="{% if active == 'nav' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1.72 1.71M14 11a5 5 0 00-7.07 0l-3 3A5 5 0 0011 21.07l1.71-1.71" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>网址导航</a>
+      <a href="/admin/comments" class="{% if active == 'comments' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>评论审核</a>
+      <a href="/admin/users" class="{% if active == 'users' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>用户管理</a>
+      <a href="/admin/approvals" class="{% if active == 'approvals' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>投稿员审核</a>
+      <a href="/admin/logs" class="{% if active == 'logs' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>下载日志</a>
+      <a href="/admin/settings" class="{% if active == 'settings' %}active{% endif %}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 005 12a7 7 0 00.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.6a7 7 0 00-2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0019 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg>站点设置</a>
+      <a href="/admin/blocklist" class="{% if active == 'blocklist' %}active{% endif %}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2"/></svg>IP黑名单</a>
+      <a href="/admin/download-control" class="{% if active == 'dlcontrol' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 8h4m8 0h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>下载控制</a>
+      <a href="/admin/audit" class="{% if active == 'audit' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 3M12 3a9 9 0 109 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>操作审计</a>
+      {% else %}
+      <a href="/admin/my" class="{% if active == 'my' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9zM9 22V12h6v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>我的投稿</a>
+      {% if admin.get('approval_status') == 'approved' %}
+      <a href="/admin/submit/software" class="{% if active == 'submit_sw' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>提交软件</a>
+      <a href="/admin/submit/vuln" class="{% if active == 'submit_vuln' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 2L4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>提交漏洞补丁</a>
+      <a href="/admin/submit/article" class="{% if active == 'submit_art' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM4 4v12a4 4 0 004 4M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>提交技术文章</a>
+      {% endif %}
+      {% endif %}
+      {% if admin['role'] == 'admin' or admin.get('approval_status') == 'approved' %}
+      <a href="/admin/upload-token" class="{% if active == 'token' %}active{% endif %}"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>上传令牌</a>
+      {% endif %}
+      <a href="/admin/password" class="{% if active == 'password' %}active{% endif %}"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.9 12.1L21 2m-4 4l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>修改密码</a>
+      <a href="/admin/logout" class="logout">退出登录</a>
+    </nav>
+  </aside>
+  <section class="admin-main">
+    {% block admin_content %}{% endblock %}
+  </section>
+</div>
+<script src="/static/js/md-editor.js?v=20261004" defer></script>
+{% endblock %}

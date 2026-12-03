@@ -1,0 +1,68 @@
+{% extends "admin_base.html" %}
+{% set active = 'software' %}
+{% block admin_content %}
+<div class="page-head">
+  <h1 class="page-title">软件管理{% if cur_cat_name %} · {{ cur_cat_name }}{% endif %}</h1>
+  <div class="page-head-actions">
+    <a class="btn btn-ghost" href="/admin/software/export">导出 CSV</a>
+    <a class="btn btn-primary" href="/admin/software/add">＋ 添加软件</a>
+  </div>
+</div>
+<form class="filter-bar" method="get" action="/admin/software">
+  {% if cur_cat %}<input type="hidden" name="category" value="{{ cur_cat }}">{% endif %}
+  <input type="text" name="q" value="{{ q }}" placeholder="按名称搜索…">
+  <button class="btn btn-ghost" type="submit">搜索</button>
+  {% if cur_cat %}<a class="btn btn-ghost" href="/admin/software">清除分类筛选</a>{% endif %}
+</form>
+<div class="panel">
+  <table class="table table-software">
+    <thead>
+      <tr><th>软件</th><th>版本</th><th>板块</th><th class="num">文件</th><th class="num">下载/浏览</th><th>状态</th><th>添加时间</th><th class="num">操作</th></tr>
+    </thead>
+    <tbody>
+      {% for s in items %}
+      <tr>
+        <td class="name-cell">
+          <div class="name-line">
+            {% if s['pin_weight'] %}<span class="pin-flag" title="已置顶">顶</span>{% endif %}
+            {% if s['recommended'] %}<span class="corner-badge inline-badge">荐</span>{% endif %}
+            <a href="/software/{{ s['id'] }}" target="_blank" title="{{ s['name'] }}"><strong class="name-text">{{ s['name'] }}</strong></a>
+          </div>
+          {% if s['submitter_name'] %}<span class="muted small name-sub" title="投稿人：{{ s['submitter_name'] }}">投稿人：{{ s['submitter_name'] }}</span>{% endif %}
+          {% if s['remark'] %}<span class="muted small name-sub" title="备注：{{ s['remark'] }}">备注：{{ s['remark'] }}</span>{% endif %}
+        </td>
+        <td>{{ s['version'] or '-' }}</td>
+        <td class="nowrap">{{ s['category_name'] or '-' }}</td>
+        <td class="num">{{ s['file_count'] }}</td>
+        <td class="num"><span class="badge">{{ s['download_count'] }}</span> / <span class="muted">{{ s['view_count'] }}</span></td>
+        <td class="nowrap">
+          {% if s['status'] == 1 %}<span class="status-on">上架</span>
+          {% elif s['status'] == 2 %}<span class="status-pending">待审核</span>
+          {% else %}<span class="status-off">下架</span>{% endif %}
+        </td>
+        <td class="muted nowrap">{{ s['created_at'][:10] }}</td>
+        <td class="num">
+          <div class="row-actions">
+            <form method="post" action="/admin/software/{{ s['id'] }}/pin">
+              {% if cur_cat %}<input type="hidden" name="category" value="{{ cur_cat }}">{% endif %}
+              <button class="btn btn-sm {% if s['pin_weight'] %}btn-primary{% else %}btn-ghost{% endif %}" type="submit" title="置顶/取消置顶">{% if s['pin_weight'] %}取消置顶{% else %}置顶{% endif %}</button>
+            </form>
+            <form method="post" action="/admin/software/{{ s['id'] }}/recommend">
+              {% if cur_cat %}<input type="hidden" name="category" value="{{ cur_cat }}">{% endif %}
+              <button class="btn btn-sm {% if s['recommended'] %}btn-primary{% else %}btn-ghost{% endif %}" type="submit" title="推荐/取消推荐">{% if s['recommended'] %}取消推荐{% else %}推荐{% endif %}</button>
+            </form>
+            <a class="btn btn-sm btn-ghost" href="/admin/software/{{ s['id'] }}/edit">编辑</a>
+            <form method="post" action="/admin/software/{{ s['id'] }}/delete" onsubmit="return confirm('确定删除【{{ s['name'] }}】吗？上传的文件也会一并删除。')">
+              {% if cur_cat %}<input type="hidden" name="category" value="{{ cur_cat }}">{% endif %}
+              <button class="btn btn-sm btn-danger" type="submit">删除</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="muted">{% if cur_cat or q %}当前筛选条件下没有软件{% else %}还没有软件，点击右上角"添加软件"开始吧{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

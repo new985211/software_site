@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}教学视频 - {{ site_name }}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="/">首页</a> / 教学视频</div>
+
+<section class="page-banner">
+  <h1>教学视频</h1>
+  <p class="muted">管理员后台上传，已上架 {{ video_count }} 条。选择板块后，循环 / 随机 / 点击播放都只在该板块内进行。</p>
+</section>
+
+{% if sections %}
+<div class="panel video-panel">
+  <div class="video-section-bar" id="video-section-bar">
+    {% for s in sections %}
+    <button type="button" class="btn btn-ghost video-section{% if loop.first %} active{% endif %}" data-section="{{ s['id'] }}">{{ s['name'] }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="video-mode-bar" id="video-mode-bar">
+    <button type="button" class="btn btn-ghost video-mode active" data-mode="loop">循环播放</button>
+    <button type="button" class="btn btn-ghost video-mode" data-mode="random">随机播放</button>
+    <button type="button" class="btn btn-ghost video-mode" data-mode="click">点击播放</button>
+  </div>
+
+  <h2 id="video-title">{{ sections[0]['videos'][0]['title'] }}</h2>
+  <div class="video-desc" id="video-desc">{{ sections[0]['videos'][0]['description'] }}</div>
+  <video id="teach-player" class="teach-video" controls autoplay muted playsinline preload="metadata" src="{{ sections[0]['videos'][0]['url'] }}"></video>
+  <p class="muted small video-hint">自动播放默认静音；点击上方按钮或视频控件即可开启声音。循环 / 随机模式播完自动切本板块下一条。</p>
+
+  <h3 class="section-title">播放列表 · <span id="video-section-name">{{ sections[0]['name'] }}</span></h3>
+  <div id="video-lists">
+    {% for s in sections %}
+    <div class="video-list" data-section="{{ s['id'] }}"{% if not loop.first %} hidden{% endif %}>
+      {% for v in s['videos'] %}
+      <button type="button" class="video-item{% if loop.first %} current{% endif %}" data-index="{{ loop.index0 }}"
+              data-src="{{ v['url'] }}" data-title="{{ v['title'] }}" data-desc="{{ v['description'] }}">
+        <span class="video-item-title">{{ v['title'] }}</span>
+        <span class="video-item-meta">{{ v['size_text'] }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="panel">
+  <p class="muted">暂无已上架的教学视频，请管理员在后台“教学视频”板块上传。</p>
+</div>
+{% endif %}
+{% endblock %}

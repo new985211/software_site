@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>注册投稿员 - {{ site_name }}</title>
+<link rel="stylesheet" href="/static/css/style.css?v=20261123a">
+</head>
+<body class="login-body">
+<div class="login-card">
+  <svg viewBox="0 0 24 24" class="login-icon"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>{{ site_name }}</h1>
+  <p class="muted">投稿员注册</p>
+  {% if ok %}
+  <div class="alert alert-ok">注册申请已提交，请等待管理员审核。审核通过后即可登录上传软件、技术文章和漏洞补丁。</div>
+  <a class="back-link" href="/admin/login">← 返回登录</a>
+  {% else %}
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  <form method="post" action="/admin/register">
+    <label>账号<input type="text" name="username" required minlength="2" maxlength="64" value="{{ form.get('username', '') }}" autofocus></label>
+    <label>密码<input type="password" name="password" required minlength="6" maxlength="128"></label>
+    <label>身份证号<input type="text" name="id_card" required maxlength="18" value="{{ form.get('id_card', '') }}" placeholder="18 位，最后一位可为 X"></label>
+    <label>单位/部门<input type="text" name="unit_dept" required minlength="2" maxlength="128" value="{{ form.get('unit_dept', '') }}"></label>
+    <button class="btn btn-primary btn-block" type="submit">提交注册申请</button>
+  </form>
+  <a class="back-link" href="/admin/login">← 返回登录</a>
+  {% endif %}
+</div>
+</body>
+</html>

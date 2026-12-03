@@ -1,0 +1,126 @@
+{% extends "admin_base.html" %}
+{% set active = 'videos' %}
+{% block title %}教学视频 - {{ site_name }}{% endblock %}
+{% block admin_content %}
+<h1 class="page-title">教学视频</h1>
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+<p class="muted small">先建板块（如“板块一”“板块二”），再把视频归入板块；前台按板块展示，循环 / 随机 / 点击播放只在该板块内生效。支持 mp4 / webm / m4v / mov，单个文件上限 {{ max_size }}。</p>
+
+<h2 class="section-title">视频板块</h2>
+<div class="panel">
+  <table class="table">
+    <thead><tr><th class="num">顺序</th><th>板块名称</th><th class="num">视频数</th><th>显示</th><th class="num">操作</th></tr></thead>
+    <tbody>
+      {% for c in cats %}
+      <tr>
+        <td class="num">{{ c['sort_order'] }}</td>
+        <td>
+          <form method="post" action="/admin/videos/category/{{ c['id'] }}/update" class="inline">
+            <input type="text" name="name" value="{{ c['name'] }}" required maxlength="60" class="nav-cat-name">
+            <label class="checkbox small"><input type="checkbox" name="visible" value="1" {% if c['visible'] %}checked{% endif %}> 显示</label>
+            <button class="btn btn-sm btn-ghost" type="submit">保存</button>
+          </form>
+        </td>
+        <td class="num">{{ counts.get(c['id'], 0) }}</td>
+        <td>{% if c['visible'] %}<span class="status-on">是</span>{% else %}<span class="status-off">否</span>{% endif %}</td>
+        <td class="num nowrap">
+          <form method="post" action="/admin/videos/category/{{ c['id'] }}/move" class="inline"><input type="hidden" name="direction" value="up"><button class="btn btn-sm btn-ghost" type="submit" title="上移">↑</button></form>
+          <form method="post" action="/admin/videos/category/{{ c['id'] }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm btn-ghost" type="submit" title="下移">↓</button></form>
+          <form method="post" action="/admin/videos/category/{{ c['id'] }}/delete" class="inline" onsubmit="return confirm('删除板块【{{ c['name'] }}】？该板块下需要没有视频')">
+            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted" style="text-align:center;padding:20px">还没有视频板块</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/admin/videos/category/add" class="form form-inline" style="margin-top:12px">
+    <label>板块名称<input type="text" name="name" required placeholder="如：板块一" maxlength="60"></label>
+    <label>排序号<input type="number" name="sort_order" value="0"></label>
+    <button class="btn btn-primary" type="submit">添加板块</button>
+  </form>
+</div>
+
+<h2 class="section-title">上传新视频</h2>
+<div class="panel">
+  <form class="form" method="post" enctype="multipart/form-data" action="/admin/videos/add">
+    <div class="form-row">
+      <label>视频标题 <em>*</em>
+        <input type="text" name="title" required maxlength="200" placeholder="如：系统安装教学">
+      </label>
+      <label>所属板块
+        <select name="category_id">
+          <option value="0">未分类</option>
+          {% for c in cats %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>排序号
+        <input type="number" name="sort_order" value="0">
+      </label>
+    </div>
+    <label>视频简介
+      <textarea name="description" rows="2" placeholder="可选，前台展示在视频下方"></textarea>
+    </label>
+    <div class="form-row">
+      <label>视频文件 <em>*</em>
+        <input type="file" name="file" accept="video/mp4,video/webm,video/quicktime,.m4v,.mov" required>
+      </label>
+      <label class="checkbox"><input type="checkbox" name="visible" value="1" checked> 立即上架</label>
+    </div>
+    <button class="btn btn-primary" type="submit">上传视频</button>
+  </form>
+</div>
+
+<h2 class="section-title">视频列表</h2>
+<div class="panel">
+  <table class="table">
+    <thead>
+      <tr><th>视频</th><th>板块</th><th class="num">大小</th><th class="num">排序</th><th>状态</th><th class="num">操作</th></tr>
+    </thead>
+    <tbody>
+      {% for v in rows %}
+      <tr>
+        <td>
+          <form class="video-edit-form" method="post" enctype="multipart/form-data" action="/admin/videos/{{ v['id'] }}/update">
+            <input type="text" name="title" value="{{ v['title'] }}" required maxlength="200" class="video-title-input">
+            <textarea name="description" rows="2" class="video-desc-input" placeholder="可选简介">{{ v['description'] }}</textarea>
+            <div class="video-meta-line">
+              <span class="muted small">{{ v['original_name'] }}</span>
+              <label class="muted small">板块
+                <select name="category_id" class="video-cat-select">
+                  <option value="0" {% if not v['category_id'] %}selected{% endif %}>未分类</option>
+                  {% for c in cats %}<option value="{{ c['id'] }}" {% if v['category_id'] == c['id'] %}selected{% endif %}>{{ c['name'] }}</option>{% endfor %}
+                </select>
+              </label>
+              <label class="muted small">排序 <input type="number" name="sort_order" value="{{ v['sort_order'] }}" class="video-sort-input"></label>
+              <label class="checkbox small"><input type="checkbox" name="visible" value="1" {% if v['visible'] %}checked{% endif %}> 上架</label>
+              <input type="file" name="file" accept="video/mp4,video/webm,video/quicktime,.m4v,.mov" class="video-file-input" title="可选：替换视频文件">
+              <button class="btn btn-sm btn-ghost" type="submit">保存</button>
+            </div>
+          </form>
+        </td>
+        <td>{% if v['category_name'] %}{{ v['category_name'] }}{% else %}<span class="muted">未分类</span>{% endif %}</td>
+        <td class="num">{{ v['file_size'] | human_size }}</td>
+        <td class="num nowrap">
+          <form method="post" action="/admin/videos/{{ v['id'] }}/move" class="inline"><input type="hidden" name="direction" value="up"><button class="btn btn-sm btn-ghost" type="submit" title="上移">↑</button></form>
+          <form method="post" action="/admin/videos/{{ v['id'] }}/move" class="inline"><input type="hidden" name="direction" value="down"><button class="btn btn-sm btn-ghost" type="submit" title="下移">↓</button></form>
+        </td>
+        <td>
+          {% if v['visible'] %}<span class="status-on">已上架</span>{% else %}<span class="status-off">已下架</span>{% endif %}
+          <div><a class="small" href="/media/{{ v['file_path'] }}" target="_blank" rel="noopener">预览原文件</a></div>
+        </td>
+        <td class="num">
+          <form method="post" action="/admin/videos/{{ v['id'] }}/delete" class="inline" onsubmit="return confirm('删除视频【{{ v['title'] }}】及其文件？')">
+            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted" style="text-align:center;padding:20px">还没有教学视频</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

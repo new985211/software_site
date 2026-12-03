@@ -1,0 +1,40 @@
+{% extends "admin_base.html" %}
+{% set active = 'logs' %}
+{% block admin_content %}
+<div class="page-head">
+  <h1 class="page-title">下载日志 <span class="muted">共 {{ total }} 条</span></h1>
+  <a class="btn btn-ghost" href="/admin/logs/export?{{ request.query_params }}">导出 CSV</a>
+</div>
+<form class="filter-bar" method="get" action="/admin/logs">
+  <input type="text" name="q" value="{{ q }}" placeholder="软件名称…">
+  <input type="text" name="ip" value="{{ ip }}" class="mono" placeholder="IP地址，如 192.168.1">
+  <input type="date" name="date" value="{{ date }}">
+  <button class="btn btn-ghost" type="submit">筛选</button>
+  {% if q or ip or date %}<a class="btn btn-ghost" href="/admin/logs">清空</a>{% endif %}
+</form>
+<div class="panel">
+  <table class="table">
+    <thead><tr><th>软件名称</th><th>文件</th><th>下载IP</th><th>User-Agent</th><th>下载时间</th></tr></thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td><strong>{{ l['software_name'] }}</strong></td>
+        <td class="small">{{ l['file_label'] or '—' }}</td>
+        <td class="mono">{{ l['client_ip'] }}</td>
+        <td class="muted small ua">{{ l['user_agent'] }}</td>
+        <td class="mono">{{ l['downloaded_at'] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">暂无下载记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if pages > 1 %}
+  <div class="pager">
+    {% if page > 1 %}<a class="btn btn-sm btn-ghost" href="?q={{ q }}&ip={{ ip }}&date={{ date }}&page={{ page-1 }}">上一页</a>{% endif %}
+    <span class="muted">{{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-sm btn-ghost" href="?q={{ q }}&ip={{ ip }}&date={{ date }}&page={{ page+1 }}">下一页</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
